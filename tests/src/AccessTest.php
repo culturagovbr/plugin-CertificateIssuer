@@ -266,4 +266,20 @@ class AccessTest extends TestCase
 
         $this->assertSame(404, $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'allow', [], ['opportunity' => 999999999]))->getStatusCode());
     }
+
+    /** Formulário enviado de outro site, sem os cabeçalhos da tela. */
+    function testRotasDeLiberacaoRecusamPedidoForaDaTela()
+    {
+        $this->cenario();
+        $this->login($this->superAdmin());
+
+        $revogar = $this->requestFactory->POST(Plugin::CONTROLLER, 'revoke', [], ['opportunity' => $this->opportunity->id], ajax: false);
+        $this->assertSame(400, $this->executar($revogar)->getStatusCode());
+        $this->assertTrue($this->liberadaNoBanco());
+
+        $this->revogarComoSistema();
+        $liberar = $this->requestFactory->POST(Plugin::CONTROLLER, 'allow', [], ['opportunity' => $this->opportunity->id], ajax: false);
+        $this->assertSame(400, $this->executar($liberar)->getStatusCode());
+        $this->assertFalse($this->liberadaNoBanco());
+    }
 }

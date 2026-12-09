@@ -11,6 +11,7 @@ use CertificateIssuer\Services\Template;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
+use MapasCulturais\i;
 
 /**
  * Rotas do certificado:
@@ -86,6 +87,7 @@ class Certificate extends \MapasCulturais\Controller
     private function setAllowed(bool $allowed): void
     {
         $app = App::i();
+        $this->requireScreenRequest();
         $this->requireAuthentication();
 
         $plugin = Plugin::instance();
@@ -103,6 +105,17 @@ class Certificate extends \MapasCulturais\Controller
         $opportunity = $plugin->setAllowed($opportunity, $allowed);
 
         $this->json($plugin->opportunitySummary($opportunity));
+    }
+
+    /** Pedido feito pela tela: JSON ou XMLHttpRequest. */
+    private function requireScreenRequest(): void
+    {
+        $request = App::i()->request;
+        $content_type = strtolower((string) $request->getHeaderLine('Content-Type'));
+
+        if ($request->getHeaderLine('X-Requested-With') !== 'XMLHttpRequest' && !str_starts_with($content_type, 'application/json')) {
+            $this->json(['error' => i::__('Pedido inválido.')], 400);
+        }
     }
 
     /** Caminho local da arte de fundo da oportunidade, ou null. */
