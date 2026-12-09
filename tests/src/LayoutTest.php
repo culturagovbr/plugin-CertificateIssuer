@@ -157,16 +157,4 @@ class LayoutTest extends TestCase
             }
         }
     }
-
-    function testIdsDasImagensUsadas()
-    {
-        $config = Layout::normalize(['blocks' => [
-            ['type' => 'image', 'fileId' => 3],
-            ['type' => 'signature', 'fileId' => 5],
-            ['type' => 'image', 'fileId' => 3],
-            ['text' => 'x'],
-        ]]);
-
-        $this->assertSame([3, 5], Layout::fileIds($config));
-    }
 }

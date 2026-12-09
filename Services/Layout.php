@@ -243,15 +243,6 @@ class Layout
         ];
     }
 
-    /** Ids dos arquivos de imagem usados pelos blocos. */
-    public static function fileIds(array $config): array
-    {
-        return array_values(array_unique(array_filter(array_map(
-            fn($block) => $block['fileId'] ?? null,
-            $config['blocks'] ?? []
-        ))));
-    }
-
     private static function font(mixed $value, string $default): string
     {
         return is_string($value) && array_key_exists($value, self::FONTS) ? $value : $default;
