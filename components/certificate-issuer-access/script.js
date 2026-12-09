@@ -33,6 +33,10 @@ app.component('certificate-issuer-access', {
         },
     },
 
+    beforeUnmount() {
+        clearTimeout(this.termTimeout);
+    },
+
     computed: {
         allowedIds() {
             return this.opportunities.map((opportunity) => opportunity.id);
