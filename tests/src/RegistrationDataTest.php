@@ -145,13 +145,24 @@ class RegistrationDataTest extends TestCase
         $this->assertSame('Certidão gravada em outra fase', $values[$this->fieldCertidao]);
     }
 
-    function testFaseNaLixeiraFicaDeFora()
+    static function statusForaDasFases(): array
+    {
+        return [
+            'lixeira' => [-10],
+            'desativada' => [-9],
+            'rascunho' => [0],
+        ];
+    }
+
+    /** @dataProvider statusForaDasFases */
+    function testFaseForaDaListaDeFasesDoCoreFicaDeFora(int $status)
     {
         $this->cenario(fase_intermediaria: true);
 
-        $this->app->conn->executeStatement('UPDATE opportunity SET status = -10 WHERE id = ?', [$this->middlePhase->id]);
+        $this->app->conn->executeStatement('UPDATE opportunity SET status = ? WHERE id = ?', [$status, $this->middlePhase->id]);
+        $this->app->em->clear();
 
-        $keys = array_column(RegistrationData::availableFields($this->opportunity), 'key');
+        $keys = array_column(RegistrationData::availableFields($this->opportunity->refreshed()), 'key');
         $values = RegistrationData::values($this->finalRegistration->refreshed());
 
         $this->assertNotContains($this->fieldCertidao, $keys);

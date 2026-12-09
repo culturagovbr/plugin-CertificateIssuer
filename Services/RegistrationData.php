@@ -231,14 +231,9 @@ class RegistrationData
         return $date->format('j') . ' de ' . self::MONTHS[(int) $date->format('n')] . ' de ' . $date->format('Y');
     }
 
-    /** A primeira fase e as demais fases da oportunidade. */
+    /** Ids das fases da oportunidade, como o core as lista. */
     public static function phaseIds(Opportunity $first_phase): array
     {
-        $ids = App::i()->em->getConnection()->fetchFirstColumn(
-            'SELECT id FROM opportunity WHERE (id = ? OR parent_id = ?) AND status > -10 ORDER BY id',
-            [$first_phase->id, $first_phase->id]
-        );
-
-        return array_map('intval', $ids);
+        return array_map(fn(Opportunity $phase) => (int) $phase->id, $first_phase->allPhases);
     }
 }
