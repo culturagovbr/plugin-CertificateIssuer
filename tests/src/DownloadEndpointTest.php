@@ -151,37 +151,6 @@ class DownloadEndpointTest extends TestCase
         $this->assertStringNotContainsString('certificate-issuer-download', (string) $app->response->getBody());
     }
 
-    function testArteGrandeEReduzidaEReaproveitada()
-    {
-        $path = sys_get_temp_dir() . '/certificate-issuer-teste-' . uniqid() . '.png';
-        $image = imagecreatetruecolor(4200, 2970);
-        imagepng($image, $path);
-        imagedestroy($image);
-
-        $renderer = new PdfRenderer();
-        $reduced = $renderer->reducedImage($path);
-        [$width, $height] = getimagesize($reduced);
-
-        $this->assertNotSame($path, $reduced);
-        $this->assertSame(PdfRenderer::BACKGROUND_MAX_SIDE, max($width, $height));
-        $this->assertSame($reduced, $renderer->reducedImage($path));
-
-        @unlink($reduced);
-        @unlink($path);
-    }
-
-    function testArtePequenaNaoMuda()
-    {
-        $path = sys_get_temp_dir() . '/certificate-issuer-teste-' . uniqid() . '.png';
-        $image = imagecreatetruecolor(800, 560);
-        imagepng($image, $path);
-        imagedestroy($image);
-
-        $this->assertSame($path, (new PdfRenderer())->reducedImage($path));
-
-        @unlink($path);
-    }
-
     function testAssinaturaEImagemNoHtml()
     {
         $image = sys_get_temp_dir() . '/certificate-issuer-teste-' . uniqid() . '.png';

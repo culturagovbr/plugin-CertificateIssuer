@@ -45,7 +45,7 @@ class PdfRenderer
 
         $image = '';
         if ($background && is_readable($background)) {
-            $image = '<img class="bg" src="' . $this->dataUri($this->reducedImage($background, self::BACKGROUND_MAX_SIDE)) . '">';
+            $image = '<img class="bg" src="' . $this->dataUri($background) . '">';
         }
 
         $blocks = '';
@@ -138,7 +138,7 @@ HTML;
         $path = $images[$block['fileId'] ?? 0] ?? null;
         if ($path && is_readable($path)) {
             $image = '<img style="height: ' . $block['imageHeight'] . 'mm;" src="'
-                . $this->dataUri($this->reducedImage($path, self::IMAGE_MAX_SIDE)) . '">';
+                . $this->dataUri($path) . '">';
         }
         $area_height = round($block['imageHeight'] - 2, 2);
         $image = "<div class=\"signature__image\" style=\"height: {$area_height}mm;\">{$image}</div>";
@@ -167,7 +167,7 @@ HTML;
         $height = $block['keepRatio'] ? '' : ' height: ' . round($block['height'] * $page_height / 100, 2) . 'mm;';
 
         return "<img class=\"block\" style=\"left: {$left}mm; top: {$top}mm; width: {$width}mm;{$height}{$opacity}\" src=\""
-            . $this->dataUri($this->reducedImage($path, self::IMAGE_MAX_SIDE)) . '">';
+            . $this->dataUri($path) . '">';
     }
 
     private function dataUri(string $path): string
@@ -205,12 +205,12 @@ HTML;
         return dirname(__DIR__) . '/assets/fonts';
     }
 
-    /** Pasta gravável com o cache das fontes processadas pelo dompdf. */
-    private static function fontCacheDir(): string
+    /** Pasta privada com o cache das fontes processadas pelo dompdf. */
+    public static function fontCacheDir(): string
     {
-        $dir = sys_get_temp_dir() . '/certificate-issuer-fonts';
+        $dir = PRIVATE_FILES_PATH . 'certificate-issuer/fonts';
         if (!is_dir($dir)) {
-            @mkdir($dir, 0775, true);
+            mkdir($dir, 0700, true);
         }
 
         return $dir;
@@ -256,54 +256,5 @@ HTML;
         $options->setChroot([$options->getRootDir(), self::fontsDir()]);
 
         return new Dompdf($options);
-    }
-
-    /**
-     * Cópia da imagem limitada a $max_side pixels, guardada no diretório temporário
-     * enquanto o arquivo original não muda. Sem GD, devolve o original.
-     */
-    public function reducedImage(string $path, int $max_side = self::BACKGROUND_MAX_SIDE): string
-    {
-        $size = @getimagesize($path);
-        if (!$size || max($size[0], $size[1]) <= $max_side || !function_exists('imagecreatefromstring')) {
-            return $path;
-        }
-
-        $png = $size[2] === IMAGETYPE_PNG;
-        $key = md5($path . '|' . filemtime($path) . '|' . filesize($path) . '|' . $max_side);
-        $target = sys_get_temp_dir() . "/certificate-issuer-{$key}." . ($png ? 'png' : 'jpg');
-
-        if (is_readable($target)) {
-            return $target;
-        }
-
-        $source = @imagecreatefromstring((string) file_get_contents($path));
-        if (!$source) {
-            return $path;
-        }
-
-        $ratio = $max_side / max($size[0], $size[1]);
-        $reduced = imagescale($source, (int) round($size[0] * $ratio), (int) round($size[1] * $ratio), IMG_BICUBIC);
-        imagedestroy($source);
-
-        if (!$reduced) {
-            return $path;
-        }
-
-        $temporary = $target . '.' . uniqid() . '.tmp';
-        if ($png) {
-            imagesavealpha($reduced, true);
-            $saved = imagepng($reduced, $temporary, 6);
-        } else {
-            $saved = imagejpeg($reduced, $temporary, 90);
-        }
-        imagedestroy($reduced);
-
-        if (!$saved || !rename($temporary, $target)) {
-            @unlink($temporary);
-            return $path;
-        }
-
-        return $target;
     }
 }

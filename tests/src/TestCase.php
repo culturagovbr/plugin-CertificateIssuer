@@ -143,12 +143,14 @@ abstract class TestCase extends \Tests\Abstract\TestCase
         $this->app->em->refresh($this->lastPhase);
     }
 
-    /** Envia uma imagem PNG mínima para um grupo de arquivos da oportunidade, como o gestor. */
-    protected function enviarImagem(string $group): \MapasCulturais\Entities\File
+    /** Envia uma imagem PNG para um grupo de arquivos da oportunidade, como o gestor. */
+    protected function enviarImagem(string $group, int $width = 1, int $height = 1): \MapasCulturais\Entities\File
     {
-        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
         $path = sys_get_temp_dir() . '/certificate-issuer-arquivo-' . uniqid() . '.png';
-        file_put_contents($path, $png);
+        $image = imagecreatetruecolor($width, $height);
+        imagepng($image, $path);
+        imagedestroy($image);
+        $png = file_get_contents($path);
 
         $this->login($this->gestor);
         $class = $this->opportunity::getFileClassName();

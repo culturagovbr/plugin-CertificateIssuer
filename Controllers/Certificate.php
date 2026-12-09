@@ -9,6 +9,7 @@ use CertificateIssuer\Services\PdfRenderer;
 use CertificateIssuer\Services\RegistrationData;
 use CertificateIssuer\Services\Template;
 use MapasCulturais\App;
+use MapasCulturais\Entities\File;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\i;
@@ -107,6 +108,19 @@ class Certificate extends \MapasCulturais\Controller
         $this->json($plugin->opportunitySummary($opportunity));
     }
 
+    /** Caminho da imagem, ou da cópia reduzida pela transformação do core quando passa de $max_side pixels. */
+    private function reducedPath(File $file, string $transformation, int $max_side): string
+    {
+        $path = $file->getPath();
+        $size = @getimagesize($path);
+
+        if (!$size || max($size[0], $size[1]) <= $max_side) {
+            return $path;
+        }
+
+        return $file->transform($transformation)?->getPath() ?: $path;
+    }
+
     /** Pedido feito pela tela: JSON ou XMLHttpRequest. */
     private function requireScreenRequest(): void
     {
@@ -118,20 +132,20 @@ class Certificate extends \MapasCulturais\Controller
         }
     }
 
-    /** Caminho local da arte de fundo da oportunidade, ou null. */
+    /** Caminho local da arte de fundo da oportunidade, reduzida quando passa do limite, ou null. */
     private function backgroundPath(Opportunity $opportunity): ?string
     {
         $file = $opportunity->getFile(Plugin::FILE_GROUP);
 
-        return $file ? $file->getPath() : null;
+        return $file ? $this->reducedPath($file, Plugin::BACKGROUND_TRANSFORMATION, PdfRenderer::BACKGROUND_MAX_SIDE) : null;
     }
 
-    /** Caminho local de cada imagem dos blocos, pelo id do arquivo. */
+    /** Caminho local de cada imagem dos blocos, reduzida quando passa do limite, pelo id do arquivo. */
     private function imagePaths(Opportunity $opportunity): array
     {
         $paths = [];
         foreach ((array) $opportunity->getFiles(Plugin::IMAGES_GROUP) as $file) {
-            $paths[(int) $file->id] = $file->getPath();
+            $paths[(int) $file->id] = $this->reducedPath($file, Plugin::IMAGE_TRANSFORMATION, PdfRenderer::IMAGE_MAX_SIDE);
         }
 
         return $paths;

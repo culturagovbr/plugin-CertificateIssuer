@@ -4,6 +4,7 @@ namespace CertificateIssuer;
 
 use CertificateIssuer\Services\Eligibility;
 use CertificateIssuer\Services\Layout;
+use CertificateIssuer\Services\PdfRenderer;
 use CertificateIssuer\Services\RegistrationData;
 use MapasCulturais\App;
 use MapasCulturais\Definitions\FileGroup;
@@ -28,6 +29,12 @@ class Plugin extends \MapasCulturais\Plugin
 
     /** Grupo de arquivos da oportunidade com as imagens dos blocos (logos, assinaturas, elementos). */
     const IMAGES_GROUP = 'certificateIssuerImages';
+
+    /** Transformação de imagem do core que reduz a arte de fundo. */
+    const BACKGROUND_TRANSFORMATION = 'certificateIssuerBackground';
+
+    /** Transformação de imagem do core que reduz as imagens dos blocos. */
+    const IMAGE_TRANSFORMATION = 'certificateIssuerImage';
 
     /** Controlador das rotas de download, prévia e liberação. */
     const CONTROLLER = 'certificate-issuer';
@@ -105,6 +112,9 @@ class Plugin extends \MapasCulturais\Plugin
             Layout::MAX_IMAGES,
             true
         ));
+
+        $app->registerImageTransformation(self::BACKGROUND_TRANSFORMATION, sprintf('resizeDown(%d, %d)', PdfRenderer::BACKGROUND_MAX_SIDE, PdfRenderer::BACKGROUND_MAX_SIDE));
+        $app->registerImageTransformation(self::IMAGE_TRANSFORMATION, sprintf('resizeDown(%d, %d)', PdfRenderer::IMAGE_MAX_SIDE, PdfRenderer::IMAGE_MAX_SIDE));
     }
 
     function _init()
@@ -128,6 +138,14 @@ class Plugin extends \MapasCulturais\Plugin
 
             $this->setMetadata(Plugin::ALLOWED_METADATA, null);
         });
+
+        // Cópia reduzida com a mesma privacidade do original.
+        foreach ([self::BACKGROUND_TRANSFORMATION, self::IMAGE_TRANSFORMATION] as $transformation) {
+            $app->hook("entity(<<*>>Opportunity).file(img:{$transformation}).insert:before", function () {
+                /** @var \MapasCulturais\Entities\File $this */
+                $this->private = (bool) $this->parent?->private;
+            });
+        }
 
         // Mantém privadas a arte e as imagens do certificado quando a oportunidade é publicada.
         $app->hook('entity(<<*>>Opportunity).publish:after', function () use ($plugin) {
@@ -236,12 +254,12 @@ class Plugin extends \MapasCulturais\Plugin
         return !$app->user->is('guest') && $app->user->is(self::ADMIN_ROLE);
     }
 
-    /** Torna privados os arquivos de arte e de imagens do certificado da oportunidade. */
+    /** Torna privados os arquivos de arte e de imagens do certificado da oportunidade e as cópias reduzidas. */
     public function makeFilesPrivate(Opportunity $opportunity): void
     {
         $files = App::i()->repo('OpportunityFile')->findBy([
             'owner' => $opportunity,
-            'group' => [self::FILE_GROUP, self::IMAGES_GROUP],
+            'group' => [self::FILE_GROUP, self::IMAGES_GROUP, 'img:' . self::BACKGROUND_TRANSFORMATION, 'img:' . self::IMAGE_TRANSFORMATION],
             'private' => false,
         ]);
 

@@ -41,7 +41,7 @@ Na edição de uma oportunidade liberada, aba **Certificado**, visível para que
 - **Status que dão direito**: status da inscrição **na última fase** (Selecionada, Suplente, Não selecionada, Inválida, Pendente). Padrão: Selecionada.
 - **Orientação**: A4 paisagem ou retrato.
 - **Nome do arquivo**: aceita placeholders; padrão `certificado-{inscricao.numero}`.
-- **Arte de fundo**: PNG ou JPG em página inteira, sem os textos variáveis. Envie em A4 a 300 dpi (3508 × 2480 px na paisagem); arte maior que isso é reduzida a 3508 px no maior lado, uma vez, e a cópia fica no diretório temporário do servidor.
+- **Arte de fundo**: PNG ou JPG em página inteira, sem os textos variáveis. Envie em A4 a 300 dpi (3508 × 2480 px na paisagem); arte maior que isso é reduzida a 3508 px no maior lado no primeiro PDF, e a cópia é guardada como arquivo filho do original.
 - **Galeria de imagens**: até 20 imagens PNG ou JPG da oportunidade (logos, selos, assinaturas digitalizadas, elementos gráficos), usadas pelos blocos de imagem e de assinatura. Prefira PNG com fundo transparente.
 - **Bloco de texto**: posição (esquerda e topo em % da página), largura (%), fonte, tamanho (pt), cor, alinhamento, altura da linha, negrito e itálico. A opção **Reduzir a fonte se o texto não couber** diminui o tamanho até o texto caber no número máximo de linhas.
 - **Bloco de assinatura**: imagem da assinatura (opcional), linha, nome em negrito e cargo (Enter quebra a linha). Ajustam-se posição, largura, fonte, tamanho, cor, alinhamento, cor e espessura da linha e altura da área da imagem. A área da imagem tem altura fixa, então a linha fica no mesmo lugar com ou sem imagem. Nome e cargo aceitam placeholders.
@@ -107,7 +107,8 @@ Avaliadores não baixam. A aba **Certificado** da inscrição só aparece para q
 - Metadado da oportunidade `certificateIssuerAllowed` (privado, `1` ou vazio): a liberação dada no painel.
 - Grupo de arquivo da oportunidade `certificateIssuerBackground` (privado): a arte de fundo.
 - Grupo de arquivo da oportunidade `certificateIssuerImages` (privado): a galeria de imagens dos blocos. Os dois grupos continuam privados quando a oportunidade é publicada, e só quem controla a oportunidade vê os arquivos.
-- Diretório temporário do servidor: cópias reduzidas das imagens grandes (`certificate-issuer-*`) e o cache das fontes processadas pelo dompdf (`certificate-issuer-fonts/`).
+- Transformações de imagem do core `certificateIssuerBackground` (3508 px) e `certificateIssuerImage` (2000 px): cópias reduzidas das imagens grandes, nos grupos `img:*`, com a mesma privacidade do original e apagadas junto com ele.
+- `PRIVATE_FILES_PATH/certificate-issuer/fonts`: cache das fontes processadas pelo dompdf.
 
 Não cria tabelas nem altera o banco.
 
