@@ -35,6 +35,27 @@ class LayoutTest extends TestCase
         $this->assertSame([10, 8], $config['statuses']);
     }
 
+    function testStatusDaTelaComOsNomesDoCore()
+    {
+        $options = array_column(Layout::statusOptions(), 'label', 'value');
+
+        $this->assertSame(Layout::STATUSES, array_keys($options));
+        foreach ($options as $status => $label) {
+            $this->assertSame(Registration::getStatusNameById($status), $label);
+        }
+    }
+
+    function testStatusDaTelaSeguemOGanchoDeNomesDoCore()
+    {
+        $this->app->hook('entity(Registration).statusesNames', function (&$statuses) {
+            $statuses[Registration::STATUS_APPROVED] = 'Habilitada';
+        });
+
+        $options = array_column(Layout::statusOptions(), 'label', 'value');
+
+        $this->assertSame('Habilitada', $options[Registration::STATUS_APPROVED]);
+    }
+
     function testLimitaValoresDoBloco()
     {
         $bloco = Layout::normalizeBlock([

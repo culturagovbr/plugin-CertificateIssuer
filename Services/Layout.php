@@ -3,7 +3,6 @@
 namespace CertificateIssuer\Services;
 
 use MapasCulturais\Entities\Registration;
-use MapasCulturais\i;
 
 /**
  * Configuração do certificado de uma oportunidade: valores padrão e saneamento
@@ -153,13 +152,10 @@ class Layout
     /** Status de inscrição que a tela oferece. */
     public static function statusOptions(): array
     {
-        return [
-            ['value' => Registration::STATUS_APPROVED, 'label' => i::__('Selecionada')],
-            ['value' => Registration::STATUS_WAITLIST, 'label' => i::__('Suplente')],
-            ['value' => Registration::STATUS_NOTAPPROVED, 'label' => i::__('Não selecionada')],
-            ['value' => Registration::STATUS_INVALID, 'label' => i::__('Inválida')],
-            ['value' => Registration::STATUS_SENT, 'label' => i::__('Pendente')],
-        ];
+        return array_map(
+            fn(int $status) => ['value' => $status, 'label' => Registration::getStatusNameById($status)],
+            self::STATUSES
+        );
     }
 
     /** Configuração completa e dentro dos limites, a partir de qualquer entrada. */
