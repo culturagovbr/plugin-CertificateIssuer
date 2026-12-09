@@ -13,6 +13,6 @@ $this->import('
     mc-tab
 ');
 ?>
-<mc-tab label="<?= i::esc_attr__('Certificado') ?>" slug="certificate">
+<mc-tab cache key="certificate" label="<?= i::esc_attr__('Certificado') ?>" slug="certificate">
     <certificate-issuer-config :entity="entity"></certificate-issuer-config>
 </mc-tab>
