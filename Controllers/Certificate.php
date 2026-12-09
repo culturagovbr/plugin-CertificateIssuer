@@ -1,0 +1,138 @@
+<?php
+
+namespace CertificateIssuer\Controllers;
+
+use CertificateIssuer\Plugin;
+use CertificateIssuer\Services\Eligibility;
+use CertificateIssuer\Services\Layout;
+use CertificateIssuer\Services\PdfRenderer;
+use CertificateIssuer\Services\RegistrationData;
+use CertificateIssuer\Services\Template;
+use MapasCulturais\App;
+use MapasCulturais\Entities\Opportunity;
+use MapasCulturais\Entities\Registration;
+
+/**
+ * Rotas do certificado:
+ * - GET certificate-issuer/download/{inscrição}: PDF da inscrição;
+ * - GET certificate-issuer/preview/{oportunidade}: PDF de prévia com valores de exemplo, para o gestor;
+ * - POST certificate-issuer/allow e certificate-issuer/revoke: liberação da oportunidade, para o saasSuperAdmin.
+ */
+class Certificate extends \MapasCulturais\Controller
+{
+    function GET_download()
+    {
+        $app = App::i();
+        $this->requireAuthentication();
+
+        $registration = $app->repo('Registration')->find((int) ($this->data['id'] ?? 0));
+
+        if (!$registration instanceof Registration) {
+            $app->pass();
+        }
+
+        $eligibility = new Eligibility();
+
+        if (!$eligibility->canDownload($registration)) {
+            $app->halt(403);
+        }
+
+        $opportunity = $registration->opportunity->firstPhase;
+        $config = $eligibility->config($opportunity);
+        $values = RegistrationData::values($registration);
+
+        $this->sendPdf(
+            (new PdfRenderer())->render($config, $values, $this->backgroundPath($opportunity), $this->imagePaths($opportunity)),
+            Template::fileName($config['fileName'], $values)
+        );
+    }
+
+    function GET_preview()
+    {
+        $app = App::i();
+        $this->requireAuthentication();
+
+        $opportunity = $app->repo('Opportunity')->find((int) ($this->data['id'] ?? 0));
+
+        if (!$opportunity instanceof Opportunity) {
+            $app->pass();
+        }
+
+        $opportunity = $opportunity->firstPhase;
+
+        if (!$opportunity->canUser('@control') || !(new Eligibility())->isAllowed($opportunity)) {
+            $app->halt(403);
+        }
+
+        $config = Layout::normalize($opportunity->getMetadata(Plugin::METADATA));
+
+        $this->sendPdf(
+            (new PdfRenderer())->render($config, RegistrationData::sampleValues($opportunity), $this->backgroundPath($opportunity), $this->imagePaths($opportunity)),
+            'previa-certificado.pdf'
+        );
+    }
+
+    function POST_allow()
+    {
+        $this->setAllowed(true);
+    }
+
+    function POST_revoke()
+    {
+        $this->setAllowed(false);
+    }
+
+    /** Libera ou revoga a oportunidade enviada e responde com os dados dela. */
+    private function setAllowed(bool $allowed): void
+    {
+        $app = App::i();
+        $this->requireAuthentication();
+
+        $plugin = Plugin::instance();
+
+        if (!$plugin->canManageAccess()) {
+            $app->halt(403);
+        }
+
+        $opportunity = $app->repo('Opportunity')->find((int) ($this->data['opportunity'] ?? 0));
+
+        if (!$opportunity instanceof Opportunity) {
+            $app->halt(404);
+        }
+
+        $opportunity = $plugin->setAllowed($opportunity, $allowed);
+
+        $this->json($plugin->opportunitySummary($opportunity));
+    }
+
+    /** Caminho local da arte de fundo da oportunidade, ou null. */
+    private function backgroundPath(Opportunity $opportunity): ?string
+    {
+        $file = $opportunity->getFile(Plugin::FILE_GROUP);
+
+        return $file ? $file->getPath() : null;
+    }
+
+    /** Caminho local de cada imagem dos blocos, pelo id do arquivo. */
+    private function imagePaths(Opportunity $opportunity): array
+    {
+        $paths = [];
+        foreach ((array) $opportunity->getFiles(Plugin::IMAGES_GROUP) as $file) {
+            $paths[(int) $file->id] = $file->getPath();
+        }
+
+        return $paths;
+    }
+
+    private function sendPdf(string $pdf, string $file_name): void
+    {
+        $app = App::i();
+
+        $app->response = $app->response
+            ->withHeader('Content-Type', 'application/pdf')
+            ->withHeader('Content-Disposition', 'attachment; filename="' . $file_name . '"')
+            ->withHeader('Cache-Control', 'private, no-store');
+
+        $app->halt(200, $pdf);
+    }
+}

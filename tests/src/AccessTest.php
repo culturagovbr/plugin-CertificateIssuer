@@ -1,0 +1,198 @@
+<?php
+
+namespace Tests\CertificateIssuer;
+
+use CertificateIssuer\Plugin;
+use MapasCulturais\App;
+use MapasCulturais\Entities\Opportunity;
+use MapasCulturais\Exceptions\PermissionDenied;
+use Tests\Traits\RequestFactory;
+
+/** Liberação do certificado por oportunidade, feita pelo saasSuperAdmin no painel. */
+class AccessTest extends TestCase
+{
+    use RequestFactory;
+
+    private function executar($request): \Psr\Http\Message\ResponseInterface
+    {
+        $app = App::i();
+        $app->reset();
+        $app->run($request, false);
+
+        return $app->response;
+    }
+
+    private function superAdmin(): \MapasCulturais\Entities\User
+    {
+        return $this->userDirector->createUser('saasSuperAdmin');
+    }
+
+    private function oportunidade(): Opportunity
+    {
+        return $this->app->repo('Opportunity')->find($this->opportunity->id);
+    }
+
+    private function revogarComoSistema(): void
+    {
+        $this->app->disableAccessControl();
+        $this->plugin()->setAllowed($this->oportunidade(), false);
+        $this->app->enableAccessControl();
+    }
+
+    function testCenarioPadraoVemLiberado()
+    {
+        $this->cenario();
+
+        $this->assertTrue($this->plugin()->isAllowed($this->oportunidade()));
+    }
+
+    function testAbaDeConfiguracaoSoNaOportunidadeLiberada()
+    {
+        $this->cenario();
+        $this->login($this->gestor);
+
+        $html = (string) $this->executar($this->requestFactory->GET('opportunity', 'edit', [$this->opportunity->id]))->getBody();
+        $this->assertStringContainsString('<certificate-issuer-config :entity', $html);
+
+        $this->revogarComoSistema();
+        $this->login($this->gestor);
+
+        $html = (string) $this->executar($this->requestFactory->GET('opportunity', 'edit', [$this->opportunity->id]))->getBody();
+        $this->assertStringNotContainsString('<certificate-issuer-config :entity', $html);
+    }
+
+    function testSemLiberacaoNaoHaPreviaNemDownload()
+    {
+        $this->cenario();
+        $this->publicar();
+        $this->revogarComoSistema();
+
+        $this->login($this->gestor);
+        $this->assertSame(403, $this->executar($this->requestFactory->GET(Plugin::CONTROLLER, 'preview', [$this->opportunity->id]))->getStatusCode());
+
+        $this->login($this->inscrito);
+        $this->assertSame(403, $this->executar($this->requestFactory->GET(Plugin::CONTROLLER, 'download', [$this->registration->id]))->getStatusCode());
+        $this->assertFalse($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+
+    function testConfiguracaoFicaGuardadaAoRevogar()
+    {
+        $this->cenario(['fileName' => 'guardado']);
+        $this->revogarComoSistema();
+
+        $this->app->disableAccessControl();
+        $this->plugin()->setAllowed($this->oportunidade(), true);
+        $this->app->enableAccessControl();
+
+        $this->assertSame('guardado', $this->plugin()->eligibility()->config($this->oportunidade())['fileName']);
+    }
+
+    function testGestorNaoAlteraALiberacao()
+    {
+        $this->cenario();
+        $this->login($this->gestor);
+
+        $this->expectException(PermissionDenied::class);
+        $this->plugin()->setAllowed($this->oportunidade(), false);
+    }
+
+    function testGestorNaoSeLibera()
+    {
+        $this->cenario();
+        $this->revogarComoSistema();
+
+        $this->login($this->gestor);
+        $opportunity = $this->oportunidade();
+        $opportunity->setMetadata(Plugin::ALLOWED_METADATA, true);
+
+        try {
+            $opportunity->save(true);
+        } catch (PermissionDenied) {
+        }
+
+        $this->app->em->clear();
+        $this->assertFalse($this->plugin()->isAllowed($this->oportunidade()));
+    }
+
+    function testNovaOportunidadeDoGestorNasceSemLiberacao()
+    {
+        $this->cenario();
+        $this->login($this->gestor);
+
+        $nova = $this->opportunityBuilder
+            ->reset(owner: $this->gestor->profile, owner_entity: $this->gestor->profile)
+            ->fillRequiredProperties()
+            ->save()
+            ->getInstance();
+        $nova->setMetadata(Plugin::ALLOWED_METADATA, true);
+        $nova->save(true);
+
+        $this->app->em->clear();
+        $this->assertFalse($this->plugin()->isAllowed($this->app->repo('Opportunity')->find($nova->id)));
+    }
+
+    function testPainelSoParaSaasSuperAdmin()
+    {
+        $this->cenario();
+
+        $this->login($this->gestor);
+        $this->assertSame(403, $this->executar($this->requestFactory->GET('panel', Plugin::PANEL))->getStatusCode());
+
+        $this->login($this->superAdmin());
+        $response = $this->executar($this->requestFactory->GET('panel', Plugin::PANEL));
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('certificate-issuer-access', (string) $response->getBody());
+    }
+
+    function testSaasSuperAdminLiberaERevogaPeloPainel()
+    {
+        $this->cenario();
+        $this->revogarComoSistema();
+        $this->login($this->superAdmin());
+
+        $response = $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'allow', [], ['opportunity' => $this->opportunity->id]));
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame($this->opportunity->id, json_decode((string) $response->getBody(), true)['id']);
+        $this->app->em->clear();
+        $this->assertTrue($this->plugin()->isAllowed($this->oportunidade()));
+        $this->assertContains($this->opportunity->id, array_column($this->plugin()->allowedOpportunities(), 'id'));
+
+        $response = $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'revoke', [], ['opportunity' => $this->opportunity->id]));
+        $this->assertSame(200, $response->getStatusCode());
+        $this->app->em->clear();
+        $this->assertFalse($this->plugin()->isAllowed($this->oportunidade()));
+        $this->assertNotContains($this->opportunity->id, array_column($this->plugin()->allowedOpportunities(), 'id'));
+    }
+
+    function testLiberacaoValeParaAOportunidadePrincipal()
+    {
+        $this->cenario();
+        $this->revogarComoSistema();
+        $this->login($this->superAdmin());
+
+        $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'allow', [], ['opportunity' => $this->lastPhase->id]));
+
+        $this->app->em->clear();
+        $this->assertTrue($this->plugin()->isAllowed($this->oportunidade()));
+        $this->assertTrue($this->plugin()->isAllowed($this->app->repo('Opportunity')->find($this->lastPhase->id)));
+    }
+
+    function testGestorNaoUsaAsRotasDeLiberacao()
+    {
+        $this->cenario();
+        $this->revogarComoSistema();
+        $this->login($this->gestor);
+
+        $this->assertSame(403, $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'allow', [], ['opportunity' => $this->opportunity->id]))->getStatusCode());
+        $this->app->em->clear();
+        $this->assertFalse($this->plugin()->isAllowed($this->oportunidade()));
+    }
+
+    function testOportunidadeInexistenteRecebe404()
+    {
+        $this->cenario();
+        $this->login($this->superAdmin());
+
+        $this->assertSame(404, $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'allow', [], ['opportunity' => 999999999]))->getStatusCode());
+    }
+}

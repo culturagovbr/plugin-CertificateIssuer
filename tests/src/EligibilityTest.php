@@ -1,0 +1,105 @@
+<?php
+
+namespace Tests\CertificateIssuer;
+
+use MapasCulturais\Entities\Registration;
+
+/** Quem tem certificado e quem pode baixá-lo. */
+class EligibilityTest extends TestCase
+{
+    function testInscritoNaoBaixaAntesDaPublicacao()
+    {
+        $this->cenario();
+
+        $this->login($this->inscrito);
+
+        $this->assertFalse($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+
+    function testInscritoSelecionadoBaixaDepoisDaPublicacao()
+    {
+        $this->cenario();
+        $this->publicar();
+
+        $this->login($this->inscrito);
+
+        $this->assertTrue($this->plugin()->eligibility()->canDownload($this->inscricao()));
+        $this->assertTrue($this->plugin()->eligibility()->canDownload($this->finalRegistration->refreshed()));
+    }
+
+    function testStatusForaDaConfiguracaoNaoTemCertificado()
+    {
+        $this->cenario(final_status: Registration::STATUS_WAITLIST);
+        $this->publicar();
+
+        $this->login($this->inscrito);
+
+        $this->assertFalse($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+
+    function testStatusConfiguradoAlemDoSelecionado()
+    {
+        $this->cenario(['statuses' => [Registration::STATUS_APPROVED, Registration::STATUS_WAITLIST]], Registration::STATUS_WAITLIST);
+        $this->publicar();
+
+        $this->login($this->inscrito);
+
+        $this->assertTrue($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+
+    function testOutroUsuarioNaoBaixa()
+    {
+        $this->cenario();
+        $this->publicar();
+
+        $this->login($this->userDirector->createUser());
+
+        $this->assertFalse($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+
+    function testCertificadoDesabilitadoNinguemBaixa()
+    {
+        $this->cenario(['enabled' => false]);
+        $this->publicar();
+
+        $this->login($this->inscrito);
+        $this->assertFalse($this->plugin()->eligibility()->canDownload($this->inscricao()));
+
+        $this->login($this->gestor);
+        $this->assertFalse($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+
+    function testSemBlocosNaoTemCertificado()
+    {
+        $this->cenario(['blocks' => []]);
+        $this->publicar();
+
+        $this->login($this->inscrito);
+
+        $this->assertFalse($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+
+    function testConfiguracaoGravadaSaneada()
+    {
+        $this->cenario(['blocks' => [['text' => 'Olá', 'color' => 'red;x', 'fontSize' => 999]]]);
+
+        $raw = $this->app->conn->fetchOne(
+            'SELECT value FROM opportunity_meta WHERE object_id = ? AND key = ?',
+            [$this->opportunity->id, \CertificateIssuer\Plugin::METADATA]
+        );
+        $saved = json_decode($raw, true);
+
+        $this->assertSame('#000000', $saved['blocks'][0]['color']);
+        $this->assertSame(120.0, (float) $saved['blocks'][0]['fontSize']);
+        $this->assertSame('landscape', $saved['orientation']);
+    }
+
+    function testGestorConfereAntesDaPublicacao()
+    {
+        $this->cenario();
+
+        $this->login($this->gestor);
+
+        $this->assertTrue($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+}

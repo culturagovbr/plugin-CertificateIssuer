@@ -1,0 +1,58 @@
+/** Aba de download do certificado na inscrição. */
+.certificate-issuer-download {
+    &__card {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1.25rem;
+        padding: 1.5rem;
+        border: 1px solid var(--mc-gray-300);
+        border-radius: var(--mc-border-radius-sm);
+        background: var(--mc-white);
+    }
+
+    &__icon {
+        display: flex;
+        flex: 0 0 3.5rem;
+        align-items: center;
+        justify-content: center;
+        width: 3.5rem;
+        height: 3.5rem;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--mc-primary-500) 10%, transparent);
+        color: var(--mc-primary-500);
+        font-size: 1.75rem;
+
+        .iconify,
+        svg {
+            width: 1.75rem;
+            height: 1.75rem;
+        }
+    }
+
+    &__text {
+        display: flex;
+        flex: 1 1 17.5rem;
+        flex-direction: column;
+        gap: 0.25rem;
+
+        h3,
+        p {
+            margin: 0;
+        }
+
+        h3 {
+            font-size: var(--mc-font-size-sm);
+        }
+
+        p {
+            color: var(--mc-gray-700);
+            font-size: var(--mc-font-size-xxs);
+        }
+    }
+
+    &__button {
+        flex: 0 0 auto;
+        width: auto;
+    }
+}
