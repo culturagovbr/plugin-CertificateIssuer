@@ -40,8 +40,22 @@ abstract class TestCase extends \Tests\Abstract\TestCase
 
     protected string $fieldCnpj;
 
-    /** Monta a oportunidade, a inscrição selecionada e a configuração do certificado. */
-    protected function cenario(array $config = [], int $final_status = Registration::STATUS_APPROVED): void
+    /** Fase de coleta de dados entre a primeira e a final, quando o cenário pede. */
+    protected ?Opportunity $middlePhase = null;
+
+    /** A mesma inscrição na fase intermediária. */
+    protected ?Registration $middleRegistration = null;
+
+    /** Campo de texto da fase intermediária. */
+    protected string $fieldCertidao;
+
+    const CERTIDAO = 'CND-2026-001';
+
+    /**
+     * Monta a oportunidade, a inscrição selecionada e a configuração do certificado.
+     * Com `$fase_intermediaria`, cria uma fase de coleta com um campo próprio; sem `$criar_final`, a inscrição não chega à fase final.
+     */
+    protected function cenario(array $config = [], int $final_status = Registration::STATUS_APPROVED, bool $fase_intermediaria = false, bool $criar_final = true): void
     {
         $this->gestor = $this->userDirector->createUser('admin');
         $this->login($this->gestor);
@@ -60,6 +74,17 @@ abstract class TestCase extends \Tests\Abstract\TestCase
             ->getInstance()
             ->firstPhase;
 
+        if ($fase_intermediaria) {
+            $this->middlePhase = $this->opportunityBuilder
+                ->addDataCollectionPhase()
+                    ->setRegistrationPeriod(new Open)
+                    ->createStep('etapa da fase intermediária')
+                    ->createField('certidao', 'text', title: 'Certidão', flush: true)
+                    ->getInstance();
+            $this->fieldCertidao = $this->opportunityBuilder->getFieldName('certidao');
+            $this->opportunity = $this->opportunity->refreshed();
+        }
+
         $this->lastPhase = $this->opportunity->lastPhase;
 
         $this->fieldRazao = $this->opportunityBuilder->getFieldName('razao');
@@ -74,10 +99,21 @@ abstract class TestCase extends \Tests\Abstract\TestCase
         $this->app->disableAccessControl();
         $this->registration->setStatusToApproved(true);
 
-        $this->finalRegistration = $this->app->modules['OpportunityPhases']
-            ->createPhaseRegistration($this->lastPhase, $this->registration->refreshed());
-        $this->finalRegistration->setStatus($final_status);
-        $this->finalRegistration->save(true);
+        $phases = $this->app->modules['OpportunityPhases'];
+
+        if ($this->middlePhase) {
+            $this->middleRegistration = $phases->createPhaseRegistration($this->middlePhase, $this->registration->refreshed());
+            $this->middleRegistration->{$this->fieldCertidao} = self::CERTIDAO;
+            $this->middleRegistration->setStatus(Registration::STATUS_APPROVED);
+            $this->middleRegistration->save(true);
+        }
+
+        if ($criar_final) {
+            $previous = $this->middleRegistration ?? $this->registration;
+            $this->finalRegistration = $phases->createPhaseRegistration($this->lastPhase, $previous->refreshed());
+            $this->finalRegistration->setStatus($final_status);
+            $this->finalRegistration->save(true);
+        }
 
         $this->configurar($config);
         $this->plugin()->setAllowed($this->opportunity, true);

@@ -94,6 +94,52 @@ class EligibilityTest extends TestCase
         $this->assertSame('landscape', $saved['orientation']);
     }
 
+    function testEliminadoAntesDaFaseFinalNaoBaixa()
+    {
+        $this->cenario(criar_final: false);
+        $this->publicar();
+
+        $this->login($this->inscrito);
+
+        $this->assertFalse($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+
+    function testInscricaoDaFaseIntermediariaBaixaPeloResultadoFinal()
+    {
+        $this->cenario(fase_intermediaria: true);
+        $this->publicar();
+
+        $phase_ids = array_map(fn($phase) => $phase->id, $this->opportunity->refreshed()->allPhases);
+        $this->assertSame([$this->opportunity->id, $this->middlePhase->id, $this->lastPhase->id], $phase_ids);
+
+        $this->login($this->inscrito);
+
+        $eligibility = $this->plugin()->eligibility();
+        $this->assertTrue($eligibility->canDownload($this->inscricao()));
+        $this->assertTrue($eligibility->canDownload($this->middleRegistration->refreshed()));
+        $this->assertTrue($eligibility->canDownload($this->finalRegistration->refreshed()));
+    }
+
+    function testFaseIntermediariaSemResultadoFinalNaoBaixa()
+    {
+        $this->cenario(fase_intermediaria: true, criar_final: false);
+        $this->publicar();
+
+        $this->login($this->inscrito);
+
+        $this->assertFalse($this->plugin()->eligibility()->canDownload($this->middleRegistration->refreshed()));
+    }
+
+    function testSemStatusConfiguradoNinguemTemCertificado()
+    {
+        $this->cenario(['statuses' => []]);
+        $this->publicar();
+
+        $this->login($this->inscrito);
+
+        $this->assertFalse($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+
     function testGestorConfereAntesDaPublicacao()
     {
         $this->cenario();
