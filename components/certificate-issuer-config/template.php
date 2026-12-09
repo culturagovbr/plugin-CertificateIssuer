@@ -11,6 +11,7 @@ $this->import('
     mc-alert
     mc-confirm-button
     mc-icon
+    mc-toggle
 ');
 ?>
 <div class="certificate-issuer">
@@ -47,14 +48,10 @@ $this->import('
             </div>
         </div>
 
-        <label class="certificate-issuer__switch">
-            <input type="checkbox" v-model="certificate.enabled">
-            <span class="certificate-issuer__switch-track"></span>
-            <span>
-                <strong><?= i::__('Emitir certificado nesta oportunidade') ?></strong>
-                <small><?= i::__('Quando desligado, ninguém baixa o certificado, nem o gestor.') ?></small>
-            </span>
-        </label>
+        <div class="certificate-issuer__field certificate-issuer__field--toggle">
+            <mc-toggle v-model="certificate.enabled" label="<?= i::esc_attr__('Emitir certificado nesta oportunidade') ?>"></mc-toggle>
+            <small><?= i::__('Quando desligado, ninguém baixa o certificado, nem o gestor.') ?></small>
+        </div>
 
         <div class="certificate-issuer__field">
             <span class="certificate-issuer__label"><?= i::__('Status da inscrição na última fase que dão direito ao certificado') ?></span>
@@ -283,11 +280,7 @@ $this->import('
                             <?= i::__('Altura da área da imagem') ?>
                             <input type="number" min="3" max="60" step="1" v-model.number="block.imageHeight"> mm
                         </label>
-                        <label v-if="block.type === 'image'" class="certificate-issuer__switch certificate-issuer__switch--sm">
-                            <input type="checkbox" :checked="block.keepRatio" @change="toggleKeepRatio()">
-                            <span class="certificate-issuer__switch-track"></span>
-                            <span><?= i::__('Manter proporção (desligado, a altura fica livre para esticar)') ?></span>
-                        </label>
+                        <mc-toggle v-if="block.type === 'image'" :model-value="block.keepRatio" @update:model-value="toggleKeepRatio()" label="<?= i::esc_attr__('Manter proporção (desligado, a altura fica livre para esticar)') ?>"></mc-toggle>
                         <label v-if="block.type === 'image' && !block.keepRatio" class="certificate-issuer__inline">
                             <?= i::__('Altura') ?>
                             <input type="number" min="1" max="100" step="0.1" v-model.number="block.height"> <?= i::__('% da página') ?>
@@ -361,11 +354,7 @@ $this->import('
 
                     <fieldset v-if="block.type === 'text'">
                         <legend><?= i::__('Textos longos') ?></legend>
-                        <label class="certificate-issuer__switch certificate-issuer__switch--sm">
-                            <input type="checkbox" v-model="block.fit">
-                            <span class="certificate-issuer__switch-track"></span>
-                            <span><?= i::__('Reduzir a fonte quando o texto não couber') ?></span>
-                        </label>
+                        <mc-toggle v-model="block.fit" label="<?= i::esc_attr__('Reduzir a fonte quando o texto não couber') ?>"></mc-toggle>
                         <label v-if="block.fit" class="certificate-issuer__inline">
                             <?= i::__('Até') ?>
                             <input type="number" min="1" max="10" step="1" v-model.number="block.maxLines">
