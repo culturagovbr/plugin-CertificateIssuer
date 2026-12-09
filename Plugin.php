@@ -119,6 +119,7 @@ class Plugin extends \MapasCulturais\Plugin
             }
 
             if ($change['oldValue']) {
+                $this->setMetadata(Plugin::ALLOWED_METADATA, $change['oldValue']);
                 throw new PermissionDenied($app->user, $this, 'manageCertificateIssuerAccess');
             }
 

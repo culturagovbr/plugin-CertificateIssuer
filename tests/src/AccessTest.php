@@ -6,6 +6,7 @@ use CertificateIssuer\Plugin;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Exceptions\PermissionDenied;
+use MapasCulturais\Exceptions\WorkflowRequest;
 use Tests\Traits\RequestFactory;
 
 /** Liberação do certificado por oportunidade, feita pelo saasSuperAdmin no painel. */
@@ -30,6 +31,30 @@ class AccessTest extends TestCase
     private function oportunidade(): Opportunity
     {
         return $this->app->repo('Opportunity')->find($this->opportunity->id);
+    }
+
+    /** Passa a oportunidade e as fases para um usuário sem papel e devolve esse usuário. */
+    private function donoComum(): \MapasCulturais\Entities\User
+    {
+        $dono = $this->userDirector->createUser();
+
+        $this->app->disableAccessControl();
+        foreach ($this->opportunity->allPhases as $phase) {
+            $phase->owner = $dono->profile;
+            $phase->save(true);
+        }
+        $this->app->enableAccessControl();
+        $this->app->em->clear();
+
+        return $this->app->repo('User')->find($dono->id);
+    }
+
+    private function liberadaNoBanco(): bool
+    {
+        return (bool) $this->app->conn->fetchOne(
+            "SELECT 1 FROM opportunity_meta WHERE object_id = ? AND key = ? AND value = '1'",
+            [$this->opportunity->id, Plugin::ALLOWED_METADATA]
+        );
     }
 
     private function revogarComoSistema(): void
@@ -94,6 +119,52 @@ class AccessTest extends TestCase
 
         $this->expectException(PermissionDenied::class);
         $this->plugin()->setAllowed($this->oportunidade(), false);
+    }
+
+    function testDonoNaoRevogaPelaEntidade()
+    {
+        $this->cenario();
+        $this->login($this->donoComum());
+
+        $opportunity = $this->oportunidade();
+        $opportunity->setMetadata(Plugin::ALLOWED_METADATA, null);
+
+        try {
+            $opportunity->save(true);
+            $this->fail('A revogação pelo dono deveria ser recusada.');
+        } catch (PermissionDenied) {
+        }
+
+        $this->assertTrue($this->liberadaNoBanco());
+    }
+
+    function testDonoNaoRevogaPelaApi()
+    {
+        $this->cenario();
+        $this->login($this->donoComum());
+
+        $response = $this->executar($this->requestFactory->PATCH_entity($this->oportunidade(), [Plugin::ALLOWED_METADATA => false]));
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertTrue($this->liberadaNoBanco());
+    }
+
+    function testDonoNaoRevogaJuntoComPedidoDeTrocaDeDono()
+    {
+        $this->cenario();
+        $outro = $this->userDirector->createUser();
+        $this->login($this->donoComum());
+
+        $opportunity = $this->oportunidade();
+        $opportunity->setMetadata(Plugin::ALLOWED_METADATA, null);
+        $opportunity->setOwner($this->app->repo('Agent')->find($outro->profile->id));
+
+        try {
+            $opportunity->save(true);
+        } catch (WorkflowRequest) {
+        }
+
+        $this->assertTrue($this->liberadaNoBanco());
     }
 
     function testGestorNaoSeLibera()
