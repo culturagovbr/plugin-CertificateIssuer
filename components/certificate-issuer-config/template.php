@@ -115,7 +115,7 @@ $this->import('
                     <mc-icon v-else name="image"></mc-icon>
                 </div>
                 <div class="certificate-issuer__upload-info">
-                    <p><?= i::__('PNG ou JPG em A4 na orientação escolhida, sem os textos variáveis. Recomendado: 3508 × 2480 px (paisagem) ou 2480 × 3508 px (retrato).') ?></p>
+                    <p><?= i::__('PNG ou JPG em A4 na orientação escolhida, sem os textos variáveis. Recomendado: 3508 × 2480 px (paisagem) ou 2480 × 3508 px (retrato). PNG maior que isso deixa o PDF mais lento: prefira JPG.') ?></p>
                     <entity-file
                         :entity="entity"
                         :group-name="options.fileGroup"
