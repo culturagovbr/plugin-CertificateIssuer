@@ -42,6 +42,25 @@ app.component('certificate-issuer-config', {
         this.loadFonts();
     },
 
+    watch: {
+        // Tira dos blocos as imagens que saíram da galeria.
+        imageIds(current, previous) {
+            const removed = previous.filter(id => !current.includes(id));
+            let used = false;
+
+            for (const block of this.certificate.blocks) {
+                if (removed.includes(block.fileId)) {
+                    block.fileId = null;
+                    used = true;
+                }
+            }
+
+            if (used) {
+                this.messages.warning(this.text('imagemRemovidaDosBlocos'));
+            }
+        },
+    },
+
     computed: {
         block() {
             return this.selected === null ? null : this.certificate.blocks[this.selected] || null;
@@ -66,6 +85,10 @@ app.component('certificate-issuer-config', {
                 return [];
             }
             return Array.isArray(files) ? files : [files];
+        },
+
+        imageIds() {
+            return this.images.map(image => image.id);
         },
 
         fontGroups() {
@@ -273,28 +296,6 @@ app.component('certificate-issuer-config', {
                 // A entidade exibe a mensagem de erro.
             } finally {
                 this.uploading = false;
-            }
-        },
-
-        async removeImage(image) {
-            const id = image.id;
-
-            await image.delete();
-
-            if (this.imageById(id)) {
-                return;
-            }
-
-            let used = false;
-            for (const block of this.certificate.blocks) {
-                if (block.fileId === id) {
-                    block.fileId = null;
-                    used = true;
-                }
-            }
-
-            if (used) {
-                this.messages.warning(this.text('imagemRemovidaDosBlocos'));
             }
         },
 

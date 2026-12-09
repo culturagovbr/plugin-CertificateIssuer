@@ -135,7 +135,7 @@ $this->import('
                 <figure v-for="image in images" :key="image.id" class="certificate-issuer__gallery-item">
                     <div class="certificate-issuer__gallery-thumb"><img :src="image.url" alt=""></div>
                     <figcaption :title="image.description || image.name">{{ image.description || image.name }}</figcaption>
-                    <mc-confirm-button @confirm="removeImage(image)">
+                    <mc-confirm-button @confirm="image.delete()">
                         <template #button="modal">
                             <button type="button" class="certificate-issuer__gallery-remove" title="<?= i::esc_attr__('Excluir imagem') ?>" @click="modal.open()"><mc-icon name="trash"></mc-icon></button>
                         </template>
