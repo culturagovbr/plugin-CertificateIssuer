@@ -110,7 +110,7 @@ app.component('certificate-issuer-config', {
     methods: {
         // Configuração completa, com uma chave de tela em cada bloco.
         load(saved, options) {
-            const current = Object.assign({}, options.defaults, JSON.parse(JSON.stringify(saved || {})));
+            const current = Object.assign(JSON.parse(JSON.stringify(options.defaults)), JSON.parse(JSON.stringify(saved || {})));
             current.statuses = Array.isArray(current.statuses) ? current.statuses : [];
             current.blocks = (Array.isArray(current.blocks) ? current.blocks : []).map(block => {
                 const type = options.blockDefaults[block.type] ? block.type : 'text';
