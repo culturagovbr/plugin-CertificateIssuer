@@ -216,6 +216,25 @@ class DownloadEndpointTest extends TestCase
         $this->assertMatchesRegularExpression('/BaseFont\s*\/[A-Z]{6}\+Montserrat/', $pdf);
     }
 
+    function testInscritoRecebeAImagemPrivadaNoPdf()
+    {
+        $this->cenario();
+        $image = $this->enviarImagem(Plugin::IMAGES_GROUP);
+
+        $this->app->disableAccessControl();
+        $this->configurar(['blocks' => [['type' => 'image', 'fileId' => $image->id]]]);
+        $this->app->enableAccessControl();
+        $this->publicar();
+
+        $this->login($this->inscrito);
+        $this->assertFalse($this->app->repo('File')->find($image->id)->canUser('view'));
+
+        $response = $this->baixar('download', $this->registration->id);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('/Subtype /Image', (string) $response->getBody());
+    }
+
     function testImagemDeOutraOportunidadeNaoEntra()
     {
         $this->cenario(['blocks' => [['type' => 'image', 'fileId' => 123456]]]);

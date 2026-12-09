@@ -143,6 +143,31 @@ abstract class TestCase extends \Tests\Abstract\TestCase
         $this->app->em->refresh($this->lastPhase);
     }
 
+    /** Envia uma imagem PNG mínima para um grupo de arquivos da oportunidade, como o gestor. */
+    protected function enviarImagem(string $group): \MapasCulturais\Entities\File
+    {
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $path = sys_get_temp_dir() . '/certificate-issuer-arquivo-' . uniqid() . '.png';
+        file_put_contents($path, $png);
+
+        $this->login($this->gestor);
+        $class = $this->opportunity::getFileClassName();
+        $file = new $class([
+            'error' => UPLOAD_ERR_OK,
+            'name' => "{$group}.png",
+            'type' => 'image/png',
+            'tmp_name' => $path,
+            'size' => strlen($png),
+        ]);
+        $file->owner = $this->opportunity->refreshed();
+        $file->group = $group;
+        $file->save(true);
+
+        @unlink($path);
+
+        return $file;
+    }
+
     protected function plugin(): Plugin
     {
         return $this->app->plugins['CertificateIssuer'];

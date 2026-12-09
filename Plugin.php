@@ -92,6 +92,8 @@ class Plugin extends \MapasCulturais\Plugin
             self::FILE_GROUP,
             ['^image/(jpeg|png)$'],
             i::__('A arte do certificado deve ser uma imagem PNG ou JPG.'),
+            true,
+            null,
             true
         ));
 
@@ -100,7 +102,8 @@ class Plugin extends \MapasCulturais\Plugin
             ['^image/(jpeg|png)$'],
             i::__('As imagens do certificado devem ser PNG ou JPG.'),
             false,
-            Layout::MAX_IMAGES
+            Layout::MAX_IMAGES,
+            true
         ));
     }
 
@@ -124,6 +127,12 @@ class Plugin extends \MapasCulturais\Plugin
             }
 
             $this->setMetadata(Plugin::ALLOWED_METADATA, null);
+        });
+
+        // Mantém privadas a arte e as imagens do certificado quando a oportunidade é publicada.
+        $app->hook('entity(<<*>>Opportunity).publish:after', function () use ($plugin) {
+            /** @var Opportunity $this */
+            $plugin->makeFilesPrivate($this);
         });
 
         if (!$this->config['enabled']) {
@@ -225,6 +234,20 @@ class Plugin extends \MapasCulturais\Plugin
         }
 
         return !$app->user->is('guest') && $app->user->is(self::ADMIN_ROLE);
+    }
+
+    /** Torna privados os arquivos de arte e de imagens do certificado da oportunidade. */
+    public function makeFilesPrivate(Opportunity $opportunity): void
+    {
+        $files = App::i()->repo('OpportunityFile')->findBy([
+            'owner' => $opportunity,
+            'group' => [self::FILE_GROUP, self::IMAGES_GROUP],
+            'private' => false,
+        ]);
+
+        foreach ($files as $file) {
+            $file->makePrivate();
+        }
     }
 
     /** A oportunidade está liberada para o emissor de certificados. */

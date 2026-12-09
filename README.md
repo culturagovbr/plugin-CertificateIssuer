@@ -105,8 +105,8 @@ Avaliadores não baixam. A aba **Certificado** da inscrição só aparece para q
 
 - Metadado da oportunidade `certificateIssuer` (JSON, privado): a configuração, saneada ao gravar.
 - Metadado da oportunidade `certificateIssuerAllowed` (privado, `1` ou vazio): a liberação dada no painel.
-- Grupo de arquivo da oportunidade `certificateIssuerBackground`: a arte de fundo.
-- Grupo de arquivo da oportunidade `certificateIssuerImages`: a galeria de imagens dos blocos.
+- Grupo de arquivo da oportunidade `certificateIssuerBackground` (privado): a arte de fundo.
+- Grupo de arquivo da oportunidade `certificateIssuerImages` (privado): a galeria de imagens dos blocos. Os dois grupos continuam privados quando a oportunidade é publicada, e só quem controla a oportunidade vê os arquivos.
 - Diretório temporário do servidor: cópias reduzidas das imagens grandes (`certificate-issuer-*`) e o cache das fontes processadas pelo dompdf (`certificate-issuer-fonts/`).
 
 Não cria tabelas nem altera o banco.
