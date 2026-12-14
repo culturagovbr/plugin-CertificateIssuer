@@ -21,6 +21,25 @@ class PdfRenderer
     /** Maior lado das imagens dos blocos, em pixels. */
     const IMAGE_MAX_SIDE = 2000;
 
+    // Medidas repetidas na prévia do editor (certificate-issuer-config/script.js).
+
+    const MM_PER_INCH = 25.4;
+
+    /** Altura de linha do nome e do cargo da assinatura. */
+    const SIGNATURE_LINE_HEIGHT = 1.2;
+
+    /** Quanto a imagem da assinatura avança sobre a linha, em mm. */
+    const SIGNATURE_IMAGE_OVERLAP = 2;
+
+    /** Espaço entre a linha da assinatura e o nome, em mm. */
+    const SIGNATURE_LINE_GAP = 1.5;
+
+    /** Redução da fonte a cada tentativa de caber no bloco, em pt. */
+    const FIT_STEP = 0.5;
+
+    /** Parte da largura usada no ajuste de várias linhas; o resto fica para a quebra entre palavras. */
+    const FIT_WIDTH_RATIO = 0.9;
+
     /**
      * @param array $config configuração normalizada por Layout::normalize
      * @param array $values valores dos placeholders
@@ -31,13 +50,14 @@ class PdfRenderer
     {
         $dompdf = $this->dompdf();
         $dompdf->setPaper('A4', $config['orientation']);
-        $dompdf->loadHtml($this->html($config, $values, $background, $dompdf, $images));
+        $dompdf->loadHtml($this->html($config, $values, $background, $images, $dompdf));
         $dompdf->render();
 
         return $dompdf->output();
     }
 
-    public function html(array $config, array $values, ?string $background = null, ?Dompdf $dompdf = null, array $images = []): string
+    /** HTML do certificado, com os mesmos parâmetros de render() e o dompdf que mede as fontes. */
+    public function html(array $config, array $values, ?string $background = null, array $images = [], ?Dompdf $dompdf = null): string
     {
         $dompdf = $dompdf ?: $this->dompdf();
         [$page_width, $page_height] = Layout::PAGE_MM[$config['orientation']];
@@ -60,6 +80,7 @@ class PdfRenderer
 
         // Mantém o certificado em uma única folha.
         $height = $page_height - 0.5;
+        $line_gap = self::SIGNATURE_LINE_GAP;
 
         return <<<HTML
 <!DOCTYPE html>
@@ -73,7 +94,7 @@ html, body { margin: 0; padding: 0; }
 .bg { position: absolute; left: 0; top: 0; width: {$page_width}mm; height: {$page_height}mm; }
 .block { position: absolute; }
 .signature__image { overflow: visible; line-height: 0; }
-.signature__line { padding-top: 1.5mm; }
+.signature__line { padding-top: {$line_gap}mm; }
 .signature__name { font-weight: bold; }
 </style>
 </head>
@@ -84,21 +105,15 @@ HTML;
 
     private function block(array $block, array $values, float $page_width, float $page_height, Dompdf $dompdf): string
     {
-        $left = round($block['x'] * $page_width / 100, 2);
-        $top = round($block['y'] * $page_height / 100, 2);
-        $width = round($block['width'] * $page_width / 100, 2);
-
         $font_size = $block['fontSize'];
         if ($block['fit']) {
-            $font_size = $this->fitFontSize(Template::plain($block['text'], $values), $block, $width, $dompdf);
+            $font_size = $this->fitFontSize(Template::plain($block['text'], $values), $block, $this->toMm($block['width'], $page_width), $dompdf);
         }
 
         $family = Layout::fontFamily($block['fontFamily']);
 
         $style = implode(' ', [
-            "left: {$left}mm;",
-            "top: {$top}mm;",
-            "width: {$width}mm;",
+            $this->position($block, $page_width, $page_height),
             "font-family: '{$family}';",
             "font-size: {$font_size}pt;",
             'line-height: ' . $this->lineHeight($dompdf, $family, $font_size, $block['lineHeight']) . ';',
@@ -126,13 +141,16 @@ HTML;
     /** Assinatura: imagem opcional, linha, nome em negrito e cargo. */
     private function signatureBlock(array $block, array $values, float $page_width, float $page_height, array $images, Dompdf $dompdf): string
     {
-        $left = round($block['x'] * $page_width / 100, 2);
-        $top = round($block['y'] * $page_height / 100, 2);
-        $width = round($block['width'] * $page_width / 100, 2);
         $family = Layout::fontFamily($block['fontFamily']);
 
-        $style = "left: {$left}mm; top: {$top}mm; width: {$width}mm; font-family: '{$family}'; "
-            . "font-size: {$block['fontSize']}pt; line-height: " . $this->lineHeight($dompdf, $family, $block['fontSize'], 1.2) . "; color: {$block['color']}; text-align: {$block['align']};";
+        $style = implode(' ', [
+            $this->position($block, $page_width, $page_height),
+            "font-family: '{$family}';",
+            "font-size: {$block['fontSize']}pt;",
+            'line-height: ' . $this->lineHeight($dompdf, $family, $block['fontSize'], self::SIGNATURE_LINE_HEIGHT) . ';',
+            "color: {$block['color']};",
+            "text-align: {$block['align']};",
+        ]);
 
         // Área da imagem com altura fixa.
         $image = '';
@@ -141,7 +159,7 @@ HTML;
             $image = '<img style="height: ' . $block['imageHeight'] . 'mm;" src="'
                 . $this->dataUri($path) . '">';
         }
-        $area_height = round($block['imageHeight'] - 2, 2);
+        $area_height = round($block['imageHeight'] - self::SIGNATURE_IMAGE_OVERLAP, 2);
         $image = "<div class=\"signature__image\" style=\"height: {$area_height}mm;\">{$image}</div>";
 
         $border = $block['lineThickness'] > 0 ? "border-top: {$block['lineThickness']}pt solid {$block['lineColor']};" : '';
@@ -161,14 +179,27 @@ HTML;
             return '';
         }
 
-        $left = round($block['x'] * $page_width / 100, 2);
-        $top = round($block['y'] * $page_height / 100, 2);
-        $width = round($block['width'] * $page_width / 100, 2);
-        $opacity = $block['opacity'] < 1 ? " opacity: {$block['opacity']};" : '';
-        $height = $block['keepRatio'] ? '' : ' height: ' . round($block['height'] * $page_height / 100, 2) . 'mm;';
+        $style = implode(' ', array_filter([
+            $this->position($block, $page_width, $page_height),
+            $block['keepRatio'] ? '' : 'height: ' . $this->toMm($block['height'], $page_height) . 'mm;',
+            $block['opacity'] < 1 ? "opacity: {$block['opacity']};" : '',
+        ]));
 
-        return "<img class=\"block\" style=\"left: {$left}mm; top: {$top}mm; width: {$width}mm;{$height}{$opacity}\" src=\""
-            . $this->dataUri($path) . '">';
+        return "<img class=\"block\" style=\"{$style}\" src=\"" . $this->dataUri($path) . '">';
+    }
+
+    /** Posição e largura do bloco na página, em CSS. */
+    private function position(array $block, float $page_width, float $page_height): string
+    {
+        return "left: {$this->toMm($block['x'], $page_width)}mm;"
+            . " top: {$this->toMm($block['y'], $page_height)}mm;"
+            . " width: {$this->toMm($block['width'], $page_width)}mm;";
+    }
+
+    /** Porcentagem de um lado da página em milímetros. */
+    private function toMm(float $percent, float $side): float
+    {
+        return round($percent * $side / 100, 2);
     }
 
     private function dataUri(string $path): string
@@ -217,18 +248,17 @@ HTML;
         };
         $font = $metrics->getFont(Layout::fontFamily($block['fontFamily']), $variant);
 
-        $width_pt = $width_mm * 72 / 25.4;
+        $width_pt = $width_mm * 72 / self::MM_PER_INCH;
         $size = $block['fontSize'];
 
         if (!$font) {
             return $size;
         }
 
-        // Reserva 10% da largura para a quebra entre palavras.
-        $available = $width_pt * $block['maxLines'] * ($block['maxLines'] > 1 ? 0.9 : 1);
+        $available = $width_pt * $block['maxLines'] * ($block['maxLines'] > 1 ? self::FIT_WIDTH_RATIO : 1);
 
         while ($size > self::MIN_FIT_SIZE && $metrics->getTextWidth($text, $font, $size) > $available) {
-            $size = round($size - 0.5, 2);
+            $size = round($size - self::FIT_STEP, 2);
         }
 
         return max($size, self::MIN_FIT_SIZE);

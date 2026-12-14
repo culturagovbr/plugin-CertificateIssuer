@@ -60,7 +60,7 @@ class PdfRendererTest extends TestCase
             ['type' => 'image', 'fileId' => 99],
         ]]);
 
-        $html = (new PdfRenderer())->html($config, ['agente.nome' => 'Fulana'], null, null, [7 => $image]);
+        $html = (new PdfRenderer())->html($config, ['agente.nome' => 'Fulana'], null, [7 => $image]);
 
         $this->assertStringContainsString('&lt;b&gt;Fulana&lt;/b&gt;', $html);
         $this->assertStringContainsString('Cargo<br>Segunda linha', $html);

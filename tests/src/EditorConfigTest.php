@@ -85,7 +85,7 @@ class EditorConfigTest extends TestCase
         $dompdf->setFontMetrics($metrics);
 
         $blocks = array_map(fn($font) => ['type' => 'signature', 'fontFamily' => $font], array_keys(Layout::FONTS));
-        (new PdfRenderer())->html(Layout::normalize(['blocks' => $blocks]), [], null, $dompdf);
+        (new PdfRenderer())->html(Layout::normalize(['blocks' => $blocks]), [], dompdf: $dompdf);
 
         return $metrics->registered;
     }
