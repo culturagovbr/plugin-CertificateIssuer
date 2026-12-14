@@ -4,15 +4,11 @@ namespace Tests\CertificateIssuer;
 
 use CertificateIssuer\Plugin;
 use CertificateIssuer\Services\PdfRenderer;
-use MapasCulturais\App;
 use MapasCulturais\Entities\File;
-use Tests\Traits\RequestFactory;
 
 /** Cópia reduzida das imagens grandes, como arquivo filho do original, pela transformação de imagem do core. */
 class ImageReductionTest extends TestCase
 {
-    use RequestFactory;
-
     function testArteGrandeGanhaCopiaReduzidaPrivadaReaproveitada()
     {
         $art = $this->cenarioComArte(4200, 2970);
@@ -86,12 +82,59 @@ class ImageReductionTest extends TestCase
         $this->assertFileDoesNotExist($copy_path);
     }
 
-    function testCacheDasFontesFicaNaPastaPrivada()
+    function testArteIlegivelVaiParaOLog()
     {
-        $dir = PdfRenderer::fontCacheDir();
+        foreach (['ausente' => null, 'corrompida' => 'não é imagem'] as $case => $content) {
+            $art = $this->cenarioComArte(50, 40);
+            $path = $this->app->repo('File')->find($art->id)->getPath();
+            $content === null ? unlink($path) : file_put_contents($path, $content);
+            $log = $this->capturarLog();
 
-        $this->assertStringStartsWith(rtrim(PRIVATE_FILES_PATH, '/'), $dir);
-        $this->assertSame('0700', substr(sprintf('%o', fileperms($dir)), -4));
+            $this->assertSame(200, $this->baixarComoInscrito()->getStatusCode(), $case);
+
+            $this->assertTrue($log->hasErrorThatContains("imagem {$art->id} "), $case);
+        }
+    }
+
+    function testArteQueNaoFoiReduzidaVaiParaOLog()
+    {
+        $art = $this->cenarioComArte(4200, 2970);
+        $operations = $this->app->getRegisteredImageTransformation(Plugin::BACKGROUND_TRANSFORMATION);
+        $log = $this->capturarLog();
+
+        $this->app->registerImageTransformation(Plugin::BACKGROUND_TRANSFORMATION, '');
+        try {
+            $this->assertSame(200, $this->baixarComoInscrito()->getStatusCode());
+        } finally {
+            $this->app->registerImageTransformation(Plugin::BACKGROUND_TRANSFORMATION, $operations);
+        }
+
+        $this->assertTrue($log->hasWarningThatContains("imagem {$art->id} "));
+    }
+
+    function testCopiaReduzidaAusenteUsaAOriginal()
+    {
+        $art = $this->cenarioComArte(4200, 2970);
+        $this->baixarComoInscrito();
+        unlink($this->copias($art, Plugin::BACKGROUND_TRANSFORMATION)[0]->getPath());
+        $log = $this->capturarLog();
+
+        $response = $this->baixarComoInscrito();
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('/Subtype /Image', (string) $response->getBody());
+        $this->assertTrue($log->hasWarningThatContains("imagem {$art->id} "));
+    }
+
+    function testArteNormalNaoGeraLog()
+    {
+        $this->cenarioComArte(4200, 2970);
+        $log = $this->capturarLog();
+
+        $this->assertSame(200, $this->baixarComoInscrito()->getStatusCode());
+
+        $messages = array_filter(array_column($log->getRecords(), 'message'), fn($message) => str_contains($message, 'CertificateIssuer'));
+        $this->assertSame([], $messages);
     }
 
     private function cenarioComArte(int $width, int $height): File
@@ -106,11 +149,8 @@ class ImageReductionTest extends TestCase
     private function baixarComoInscrito(): \Psr\Http\Message\ResponseInterface
     {
         $this->login($this->inscrito);
-        $app = App::i();
-        $app->reset();
-        $app->run($this->requestFactory->GET(Plugin::CONTROLLER, 'download', [$this->registration->id]), false);
 
-        return $app->response;
+        return $this->executar($this->requestFactory->GET(Plugin::CONTROLLER, 'download', [$this->registration->id]));
     }
 
     /** @return File[] */

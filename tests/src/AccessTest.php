@@ -3,26 +3,13 @@
 namespace Tests\CertificateIssuer;
 
 use CertificateIssuer\Plugin;
-use MapasCulturais\App;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Exceptions\PermissionDenied;
 use MapasCulturais\Exceptions\WorkflowRequest;
-use Tests\Traits\RequestFactory;
 
 /** Liberação do certificado por oportunidade, feita pelo saasSuperAdmin no painel. */
 class AccessTest extends TestCase
 {
-    use RequestFactory;
-
-    private function executar($request): \Psr\Http\Message\ResponseInterface
-    {
-        $app = App::i();
-        $app->reset();
-        $app->run($request, false);
-
-        return $app->response;
-    }
-
     private function superAdmin(): \MapasCulturais\Entities\User
     {
         return $this->userDirector->createUser('saasSuperAdmin');
@@ -145,6 +132,7 @@ class AccessTest extends TestCase
 
         try {
             $opportunity->save(true);
+            $this->fail('A troca de dono deveria gerar um pedido.');
         } catch (WorkflowRequest) {
         }
 
@@ -159,11 +147,7 @@ class AccessTest extends TestCase
         $this->login($this->gestor);
         $opportunity = $this->oportunidade();
         $opportunity->setMetadata(Plugin::ALLOWED_METADATA, true);
-
-        try {
-            $opportunity->save(true);
-        } catch (PermissionDenied) {
-        }
+        $opportunity->save(true);
 
         $this->app->em->clear();
         $this->assertFalse($this->plugin()->access()->isAllowed($this->oportunidade()));
@@ -197,6 +181,29 @@ class AccessTest extends TestCase
         $response = $this->executar($this->requestFactory->GET('panel', Plugin::PANEL));
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('certificate-issuer-access', (string) $response->getBody());
+    }
+
+    function testVisitanteNaoUsaOPainelNemAsRotasDeLiberacao()
+    {
+        $this->cenario();
+        $this->logout();
+
+        $this->assertSame(401, $this->executar($this->requestFactory->GET('panel', Plugin::PANEL))->getStatusCode());
+        $this->assertSame(401, $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'revoke', [], ['opportunity' => $this->opportunity->id]))->getStatusCode());
+        $this->assertTrue($this->liberadaNoBanco());
+    }
+
+    function testItemDoMenuSoParaSaasSuperAdmin()
+    {
+        foreach (['admin' => false, 'superAdmin' => false, 'saasAdmin' => false, 'saasSuperAdmin' => true] as $role => $visible) {
+            $this->login($this->userDirector->createUser($role));
+
+            $nav = ['admin' => ['items' => []]];
+            $this->app->applyHook('panel.nav', [&$nav]);
+            $items = array_column($nav['admin']['items'], null, 'route');
+
+            $this->assertSame($visible, $items['panel/' . Plugin::PANEL]['condition'](), $role);
+        }
     }
 
     function testSaasSuperAdminLiberaERevogaPeloPainel()
@@ -241,6 +248,15 @@ class AccessTest extends TestCase
         $this->assertSame(403, $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'allow', [], ['opportunity' => $this->opportunity->id]))->getStatusCode());
         $this->app->em->clear();
         $this->assertFalse($this->plugin()->access()->isAllowed($this->oportunidade()));
+    }
+
+    function testGestorNaoRevogaPelaRota()
+    {
+        $this->cenario();
+        $this->login($this->gestor);
+
+        $this->assertSame(403, $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'revoke', [], ['opportunity' => $this->opportunity->id]))->getStatusCode());
+        $this->assertTrue($this->liberadaNoBanco());
     }
 
     function testOportunidadeInexistenteRecebe404()

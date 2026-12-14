@@ -7,13 +7,10 @@ use Laminas\Diactoros\Response;
 use MapasCulturais\App;
 use MapasCulturais\Exceptions\Halt;
 use MapasCulturais\Entities\Opportunity;
-use Tests\Traits\RequestFactory;
 
 /** Cópias da oportunidade (duplicação, modelo e oportunidade a partir de modelo) nascem sem o certificado. */
 class OpportunityCopyTest extends TestCase
 {
-    use RequestFactory;
-
     /** Ids da última cópia e de todas as fases dela. */
     private array $copyIds = [];
 

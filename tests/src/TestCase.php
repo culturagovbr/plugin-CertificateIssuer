@@ -6,9 +6,13 @@ use CertificateIssuer\Plugin;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\User;
+use Monolog\Handler\TestHandler;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Tests\Builders\PhasePeriods\Open;
 use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\RegistrationDirector;
+use Tests\Traits\RequestFactory;
 use Tests\Traits\UserDirector;
 
 /** Base dos testes do plugin: oportunidade com formulário, inscrição e fase final. */
@@ -16,6 +20,7 @@ abstract class TestCase extends \Tests\Abstract\TestCase
 {
     use OpportunityBuilder;
     use RegistrationDirector;
+    use RequestFactory;
     use UserDirector;
 
     const RAZAO_SOCIAL = 'Associação Cultural de Teste';
@@ -51,6 +56,55 @@ abstract class TestCase extends \Tests\Abstract\TestCase
     protected string $fieldCertidao;
 
     const CERTIDAO = 'CND-2026-001';
+
+    /** Arquivos temporários do teste. */
+    private array $temporaries = [];
+
+    /** Destinos originais do log, enquanto o teste o captura. */
+    private ?array $logHandlers = null;
+
+    protected function tearDown(): void
+    {
+        array_map('unlink', array_filter($this->temporaries, 'is_file'));
+
+        if ($this->logHandlers !== null) {
+            $this->app->log->setHandlers($this->logHandlers);
+        }
+
+        parent::tearDown();
+    }
+
+    /** Executa a requisição na aplicação e devolve a resposta. */
+    protected function executar(ServerRequestInterface $request): ResponseInterface
+    {
+        $this->app->reset();
+        $this->app->run($request, false);
+
+        return $this->app->response;
+    }
+
+    /** Manda o log só para o TestHandler até o fim do teste. */
+    protected function capturarLog(): TestHandler
+    {
+        $log = new TestHandler();
+        $this->logHandlers ??= $this->app->log->getHandlers();
+        $this->app->log->setHandlers([$log]);
+
+        return $log;
+    }
+
+    /** Cria uma imagem PNG temporária, apagada no fim do teste. */
+    protected function imagemTemporaria(int $width, int $height): string
+    {
+        $path = sys_get_temp_dir() . '/certificate-issuer-' . uniqid() . '.png';
+        $this->temporaries[] = $path;
+
+        $image = imagecreatetruecolor($width, $height);
+        imagepng($image, $path);
+        imagedestroy($image);
+
+        return $path;
+    }
 
     /**
      * Monta a oportunidade, a inscrição selecionada e a configuração do certificado.
@@ -147,11 +201,7 @@ abstract class TestCase extends \Tests\Abstract\TestCase
     /** Envia uma imagem PNG para um grupo de arquivos da oportunidade, como o gestor. */
     protected function enviarImagem(string $group, int $width = 1, int $height = 1): \MapasCulturais\Entities\File
     {
-        $path = sys_get_temp_dir() . '/certificate-issuer-arquivo-' . uniqid() . '.png';
-        $image = imagecreatetruecolor($width, $height);
-        imagepng($image, $path);
-        imagedestroy($image);
-        $png = file_get_contents($path);
+        $path = $this->imagemTemporaria($width, $height);
 
         $this->login($this->gestor);
         $class = $this->opportunity::getFileClassName();
@@ -160,13 +210,11 @@ abstract class TestCase extends \Tests\Abstract\TestCase
             'name' => "{$group}.png",
             'type' => 'image/png',
             'tmp_name' => $path,
-            'size' => strlen($png),
+            'size' => filesize($path),
         ]);
         $file->owner = $this->opportunity->refreshed();
         $file->group = $group;
         $file->save(true);
-
-        @unlink($path);
 
         return $file;
     }

@@ -64,6 +64,22 @@ class TemplateTest extends TestCase
         $this->assertSame('certificado-on-123-Acao.pdf', $nome);
     }
 
+    function testValorNaoQuebraONomeDoArquivo()
+    {
+        $names = [
+            'a"b' => 'a-b.pdf',
+            "a\r\nSet-Cookie: x=1" => 'a-Set-Cookie-x-1.pdf',
+            'a;b' => 'a-b.pdf',
+            '../../etc/passwd' => 'etc-passwd.pdf',
+            '..' => 'certificado.pdf',
+            str_repeat('a', 300) => str_repeat('a', 150) . '.pdf',
+        ];
+
+        foreach ($names as $value => $name) {
+            $this->assertSame($name, Template::fileName('{field_1}', ['field_1' => $value]));
+        }
+    }
+
     function testNomeDeArquivoVazioUsaPadrao()
     {
         $this->assertSame('certificado.pdf', Template::fileName('{field_1}', []));
