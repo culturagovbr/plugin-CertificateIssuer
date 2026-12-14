@@ -44,7 +44,7 @@ class AccessTest extends TestCase
     private function revogarComoSistema(): void
     {
         $this->app->disableAccessControl();
-        $this->plugin()->setAllowed($this->oportunidade(), false);
+        $this->plugin()->access()->setAllowed($this->oportunidade(), false);
         $this->app->enableAccessControl();
     }
 
@@ -52,7 +52,7 @@ class AccessTest extends TestCase
     {
         $this->cenario();
 
-        $this->assertTrue($this->plugin()->isAllowed($this->oportunidade()));
+        $this->assertTrue($this->plugin()->access()->isAllowed($this->oportunidade()));
     }
 
     function testAbaDeConfiguracaoSoNaOportunidadeLiberada()
@@ -90,7 +90,7 @@ class AccessTest extends TestCase
         $this->revogarComoSistema();
 
         $this->app->disableAccessControl();
-        $this->plugin()->setAllowed($this->oportunidade(), true);
+        $this->plugin()->access()->setAllowed($this->oportunidade(), true);
         $this->app->enableAccessControl();
 
         $this->assertSame('guardado', $this->plugin()->eligibility()->config($this->oportunidade())['fileName']);
@@ -102,7 +102,7 @@ class AccessTest extends TestCase
         $this->login($this->gestor);
 
         $this->expectException(PermissionDenied::class);
-        $this->plugin()->setAllowed($this->oportunidade(), false);
+        $this->plugin()->access()->setAllowed($this->oportunidade(), false);
     }
 
     function testDonoNaoRevogaPelaEntidade()
@@ -166,7 +166,7 @@ class AccessTest extends TestCase
         }
 
         $this->app->em->clear();
-        $this->assertFalse($this->plugin()->isAllowed($this->oportunidade()));
+        $this->assertFalse($this->plugin()->access()->isAllowed($this->oportunidade()));
     }
 
     function testNovaOportunidadeDoGestorNasceSemLiberacao()
@@ -183,7 +183,7 @@ class AccessTest extends TestCase
         $nova->save(true);
 
         $this->app->em->clear();
-        $this->assertFalse($this->plugin()->isAllowed($this->app->repo('Opportunity')->find($nova->id)));
+        $this->assertFalse($this->plugin()->access()->isAllowed($this->app->repo('Opportunity')->find($nova->id)));
     }
 
     function testPainelSoParaSaasSuperAdmin()
@@ -209,14 +209,14 @@ class AccessTest extends TestCase
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame($this->opportunity->id, json_decode((string) $response->getBody(), true)['id']);
         $this->app->em->clear();
-        $this->assertTrue($this->plugin()->isAllowed($this->oportunidade()));
-        $this->assertContains($this->opportunity->id, array_column($this->plugin()->allowedOpportunities(), 'id'));
+        $this->assertTrue($this->plugin()->access()->isAllowed($this->oportunidade()));
+        $this->assertContains($this->opportunity->id, array_column($this->plugin()->access()->allowedOpportunities(), 'id'));
 
         $response = $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'revoke', [], ['opportunity' => $this->opportunity->id]));
         $this->assertSame(200, $response->getStatusCode());
         $this->app->em->clear();
-        $this->assertFalse($this->plugin()->isAllowed($this->oportunidade()));
-        $this->assertNotContains($this->opportunity->id, array_column($this->plugin()->allowedOpportunities(), 'id'));
+        $this->assertFalse($this->plugin()->access()->isAllowed($this->oportunidade()));
+        $this->assertNotContains($this->opportunity->id, array_column($this->plugin()->access()->allowedOpportunities(), 'id'));
     }
 
     function testLiberacaoValeParaAOportunidadePrincipal()
@@ -228,8 +228,8 @@ class AccessTest extends TestCase
         $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'allow', [], ['opportunity' => $this->lastPhase->id]));
 
         $this->app->em->clear();
-        $this->assertTrue($this->plugin()->isAllowed($this->oportunidade()));
-        $this->assertTrue($this->plugin()->isAllowed($this->app->repo('Opportunity')->find($this->lastPhase->id)));
+        $this->assertTrue($this->plugin()->access()->isAllowed($this->oportunidade()));
+        $this->assertTrue($this->plugin()->access()->isAllowed($this->app->repo('Opportunity')->find($this->lastPhase->id)));
     }
 
     function testGestorNaoUsaAsRotasDeLiberacao()
@@ -240,7 +240,7 @@ class AccessTest extends TestCase
 
         $this->assertSame(403, $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'allow', [], ['opportunity' => $this->opportunity->id]))->getStatusCode());
         $this->app->em->clear();
-        $this->assertFalse($this->plugin()->isAllowed($this->oportunidade()));
+        $this->assertFalse($this->plugin()->access()->isAllowed($this->oportunidade()));
     }
 
     function testOportunidadeInexistenteRecebe404()

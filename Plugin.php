@@ -2,6 +2,7 @@
 
 namespace CertificateIssuer;
 
+use CertificateIssuer\Services\Access;
 use CertificateIssuer\Services\CopyCleaner;
 use CertificateIssuer\Services\Eligibility;
 use CertificateIssuer\Services\Layout;
@@ -48,6 +49,10 @@ class Plugin extends \MapasCulturais\Plugin
 
     /** Ação do painel com as oportunidades liberadas. */
     const PANEL = 'certificate-issuer';
+
+    private ?Access $access = null;
+
+    private ?Eligibility $eligibility = null;
 
     /**
      * A instância registrada na aplicação, ou null se o plugin não carregou.
@@ -129,7 +134,7 @@ class Plugin extends \MapasCulturais\Plugin
             /** @var Opportunity $this */
             $change = $this->getChangedMetadata()[Plugin::ALLOWED_METADATA] ?? null;
 
-            if (!$change || $cleaner->contains($this) || $plugin->canManageAccess()) {
+            if (!$change || $cleaner->contains($this) || $plugin->access()->canManage()) {
                 return;
             }
 
@@ -177,7 +182,7 @@ class Plugin extends \MapasCulturais\Plugin
             /** @var \MapasCulturais\Themes\BaseV2\Theme $this */
             $opportunity = $this->controller->requestedEntity;
 
-            if (!$opportunity instanceof Opportunity || !$opportunity->canUser('@control') || !$plugin->isAllowed($opportunity)) {
+            if (!$opportunity instanceof Opportunity || !$plugin->eligibility()->canConfigure($opportunity)) {
                 return;
             }
 
@@ -219,13 +224,13 @@ class Plugin extends \MapasCulturais\Plugin
             /** @var \MapasCulturais\Controllers\Panel $this */
             $this->requireAuthentication();
 
-            if (!$plugin->canManageAccess()) {
+            if (!$plugin->access()->canManage()) {
                 $app->halt(403, i::__('Acesso restrito.'));
             }
 
             $plugin->enqueueStyle();
             $app->view->jsObject['config']['certificateIssuerAccess'] = [
-                'opportunities' => $plugin->allowedOpportunities(),
+                'opportunities' => $plugin->access()->allowedOpportunities(),
                 'allowUrl' => $app->createUrl(Plugin::CONTROLLER, 'allow'),
                 'revokeUrl' => $app->createUrl(Plugin::CONTROLLER, 'revoke'),
             ];
@@ -242,25 +247,13 @@ class Plugin extends \MapasCulturais\Plugin
                 'route' => 'panel/' . Plugin::PANEL,
                 'icon' => 'certificate-issuer',
                 'label' => i::__('Emissor de certificados'),
-                'condition' => fn() => $plugin->canManageAccess(),
+                'condition' => fn() => $plugin->access()->canManage(),
             ];
         });
 
         $app->hook('component(mc-icon).iconset', function (&$iconset) {
             $iconset['certificate-issuer'] = 'material-symbols:workspace-premium-outline';
         });
-    }
-
-    /** O usuário atual libera e revoga oportunidades. */
-    public function canManageAccess(): bool
-    {
-        $app = App::i();
-
-        if (!$app->isAccessControlEnabled()) {
-            return true;
-        }
-
-        return !$app->user->is('guest') && $app->user->is(self::ADMIN_ROLE);
     }
 
     /** Torna privados os arquivos de arte e de imagens do certificado da oportunidade e as cópias reduzidas. */
@@ -277,70 +270,16 @@ class Plugin extends \MapasCulturais\Plugin
         }
     }
 
-    /** A oportunidade está liberada para o emissor de certificados. */
-    public function isAllowed(Opportunity $opportunity): bool
+    /** Liberação das oportunidades. */
+    public function access(): Access
     {
-        return (bool) $opportunity->firstPhase->getMetadata(self::ALLOWED_METADATA);
+        return $this->access ??= new Access();
     }
 
-    /** Libera ou revoga a oportunidade; vale para a oportunidade principal. */
-    public function setAllowed(Opportunity $opportunity, bool $allowed): Opportunity
-    {
-        $opportunity = $opportunity->firstPhase;
-
-        if (!$this->canManageAccess()) {
-            throw new PermissionDenied(App::i()->user, $opportunity, 'manageCertificateIssuerAccess');
-        }
-
-        $app = App::i();
-        $app->disableAccessControl();
-        try {
-            $opportunity->setMetadata(self::ALLOWED_METADATA, $allowed ?: null);
-            $opportunity->save(true);
-        } finally {
-            $app->enableAccessControl();
-        }
-
-        return $opportunity;
-    }
-
-    /** Oportunidades liberadas, da mais recente para a mais antiga. */
-    public function allowedOpportunities(): array
-    {
-        $app = App::i();
-
-        $ids = $app->conn->fetchFirstColumn(
-            "SELECT object_id FROM opportunity_meta WHERE key = :key AND value = '1' ORDER BY object_id DESC",
-            ['key' => self::ALLOWED_METADATA]
-        );
-
-        $opportunities = [];
-        foreach ($ids as $id) {
-            $opportunity = $app->repo('Opportunity')->find($id);
-            if ($opportunity instanceof Opportunity) {
-                $opportunities[] = $this->opportunitySummary($opportunity);
-            }
-        }
-
-        return $opportunities;
-    }
-
-    /** Dados da oportunidade que o painel mostra. */
-    public function opportunitySummary(Opportunity $opportunity): array
-    {
-        return [
-            'id' => $opportunity->id,
-            'name' => $opportunity->name,
-            'status' => $opportunity->status,
-            'ownerName' => $opportunity->owner?->name,
-            'singleUrl' => $opportunity->singleUrl,
-            'editUrl' => $opportunity->editUrl,
-        ];
-    }
-
+    /** Quem configura, quem tem e quem baixa o certificado. */
     public function eligibility(): Eligibility
     {
-        return new Eligibility();
+        return $this->eligibility ??= new Eligibility($this->access());
     }
 
     public function downloadUrl(Registration $registration): string

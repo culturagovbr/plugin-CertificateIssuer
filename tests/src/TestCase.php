@@ -117,7 +117,7 @@ abstract class TestCase extends \Tests\Abstract\TestCase
         }
 
         $this->configurar($config);
-        $this->plugin()->setAllowed($this->opportunity, true);
+        $this->plugin()->access()->setAllowed($this->opportunity, true);
         $this->app->enableAccessControl();
     }
 

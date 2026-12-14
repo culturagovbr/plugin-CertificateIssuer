@@ -224,7 +224,7 @@ class OpportunityCopyTest extends TestCase
             ], encerrar: false);
 
             $this->assertSame([], array_filter($this->metas($copy->id)), $action);
-            $this->assertFalse($this->plugin()->isAllowed($copy));
+            $this->assertFalse($this->plugin()->access()->isAllowed($copy));
 
             $this->app->applyHook('mapasculturais.run:after');
             $this->app->em->clear();
@@ -262,7 +262,7 @@ class OpportunityCopyTest extends TestCase
 
         $this->assertLessThan(400, $this->status);
         $this->assertSame([], $this->metas($copy->id));
-        $this->assertFalse($this->plugin()->isAllowed($copy));
+        $this->assertFalse($this->plugin()->access()->isAllowed($copy));
         $this->assertSame([], $this->app->repo('OpportunityFile')->findBy([
             'owner' => $copy->id,
             'group' => [Plugin::FILE_GROUP, Plugin::IMAGES_GROUP],
@@ -382,7 +382,7 @@ class OpportunityCopyTest extends TestCase
             glob(BASE_PATH . "files/opportunity/{{$list}}/certificateIssuer*", GLOB_BRACE)
         ), 'Sobrou arquivo do certificado no disco da cópia.');
 
-        $this->assertFalse($this->plugin()->isAllowed($copy));
+        $this->assertFalse($this->plugin()->access()->isAllowed($copy));
     }
 
     private function assertOrigemIntacta(): void

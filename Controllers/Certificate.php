@@ -3,8 +3,6 @@
 namespace CertificateIssuer\Controllers;
 
 use CertificateIssuer\Plugin;
-use CertificateIssuer\Services\Eligibility;
-use CertificateIssuer\Services\Layout;
 use CertificateIssuer\Services\PdfRenderer;
 use CertificateIssuer\Services\RegistrationData;
 use CertificateIssuer\Services\Template;
@@ -33,7 +31,7 @@ class Certificate extends \MapasCulturais\Controller
             $app->pass();
         }
 
-        $eligibility = new Eligibility();
+        $eligibility = Plugin::instance()->eligibility();
 
         if (!$eligibility->canDownload($registration)) {
             $app->halt(403);
@@ -60,13 +58,14 @@ class Certificate extends \MapasCulturais\Controller
             $app->pass();
         }
 
-        $opportunity = $opportunity->firstPhase;
+        $eligibility = Plugin::instance()->eligibility();
 
-        if (!$opportunity->canUser('@control') || !(new Eligibility())->isAllowed($opportunity)) {
+        if (!$eligibility->canConfigure($opportunity)) {
             $app->halt(403);
         }
 
-        $config = Layout::normalize($opportunity->getMetadata(Plugin::METADATA));
+        $opportunity = $opportunity->firstPhase;
+        $config = $eligibility->config($opportunity);
 
         $this->sendPdf(
             (new PdfRenderer())->render($config, RegistrationData::sampleValues($opportunity), $this->backgroundPath($opportunity), $this->imagePaths($opportunity)),
@@ -91,9 +90,9 @@ class Certificate extends \MapasCulturais\Controller
         $this->requireScreenRequest();
         $this->requireAuthentication();
 
-        $plugin = Plugin::instance();
+        $access = Plugin::instance()->access();
 
-        if (!$plugin->canManageAccess()) {
+        if (!$access->canManage()) {
             $app->halt(403);
         }
 
@@ -103,9 +102,9 @@ class Certificate extends \MapasCulturais\Controller
             $app->halt(404);
         }
 
-        $opportunity = $plugin->setAllowed($opportunity, $allowed);
+        $opportunity = $access->setAllowed($opportunity, $allowed);
 
-        $this->json($plugin->opportunitySummary($opportunity));
+        $this->json($access->summary($opportunity));
     }
 
     /** Caminho da imagem, ou da cópia reduzida pela transformação do core quando passa de $max_side pixels. */

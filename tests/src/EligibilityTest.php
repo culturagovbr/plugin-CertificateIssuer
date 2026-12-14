@@ -4,7 +4,7 @@ namespace Tests\CertificateIssuer;
 
 use MapasCulturais\Entities\Registration;
 
-/** Quem tem certificado e quem pode baixá-lo. */
+/** Quem configura o certificado, quem tem e quem pode baixá-lo. */
 class EligibilityTest extends TestCase
 {
     function testInscritoNaoBaixaAntesDaPublicacao()
@@ -147,5 +147,31 @@ class EligibilityTest extends TestCase
         $this->login($this->gestor);
 
         $this->assertTrue($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+
+    function testSoOGestorDaOportunidadeLiberadaConfigura()
+    {
+        $this->cenario();
+        $other = $this->gestor;
+        $this->cenario();
+        $eligibility = $this->plugin()->eligibility();
+
+        $this->login($this->gestor);
+        $this->assertTrue($eligibility->canConfigure($this->opportunity));
+        $this->assertTrue($eligibility->canConfigure($this->lastPhase));
+
+        foreach ([$other, $this->inscrito] as $user) {
+            $this->login($user);
+            $this->assertFalse($eligibility->canConfigure($this->opportunity));
+        }
+
+        $this->logout();
+        $this->assertFalse($eligibility->canConfigure($this->opportunity));
+
+        $this->app->disableAccessControl();
+        $this->plugin()->access()->setAllowed($this->opportunity, false);
+        $this->app->enableAccessControl();
+        $this->login($this->gestor);
+        $this->assertFalse($eligibility->canConfigure($this->opportunity));
     }
 }
