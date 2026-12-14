@@ -59,19 +59,20 @@ class Access
         $app = App::i();
 
         $ids = $app->conn->fetchFirstColumn(
-            "SELECT object_id FROM opportunity_meta WHERE key = :key AND value = '1' ORDER BY object_id DESC",
+            "SELECT object_id FROM opportunity_meta WHERE key = :key AND value = '1'",
             ['key' => Plugin::ALLOWED_METADATA]
         );
 
-        $opportunities = [];
-        foreach ($ids as $id) {
-            $opportunity = $app->repo('Opportunity')->find($id);
-            if ($opportunity instanceof Opportunity) {
-                $opportunities[] = $this->summary($opportunity);
-            }
+        if (!$ids) {
+            return [];
         }
 
-        return $opportunities;
+        $opportunities = $app->repo('Opportunity')->findBy(['id' => $ids], ['id' => 'DESC']);
+
+        // Carrega os donos numa consulta só.
+        $app->repo('Agent')->findBy(['id' => array_map(fn(Opportunity $opportunity) => $opportunity->owner?->id, $opportunities)]);
+
+        return array_map(fn(Opportunity $opportunity) => $this->summary($opportunity), $opportunities);
     }
 
     /** Dados da oportunidade que o painel mostra. */

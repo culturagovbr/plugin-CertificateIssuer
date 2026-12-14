@@ -3,6 +3,7 @@
 namespace Tests\CertificateIssuer;
 
 use CertificateIssuer\Plugin;
+use Doctrine\DBAL\Logging\SQLLogger;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Exceptions\PermissionDenied;
 use MapasCulturais\Exceptions\WorkflowRequest;
@@ -224,6 +225,54 @@ class AccessTest extends TestCase
         $this->app->em->clear();
         $this->assertFalse($this->plugin()->access()->isAllowed($this->oportunidade()));
         $this->assertNotContains($this->opportunity->id, array_column($this->plugin()->access()->allowedOpportunities(), 'id'));
+    }
+
+    function testListaDeLiberadasNaoConsultaPorOportunidade()
+    {
+        $this->cenario();
+        $first = $this->opportunity->id;
+        $one = $this->consultasDaLista();
+
+        $this->cenario();
+        $this->cenario();
+
+        $this->assertSame($one, $this->consultasDaLista());
+
+        $items = $this->plugin()->access()->allowedOpportunities();
+        $this->assertCount(3, $items);
+        $this->assertSame($this->opportunity->id, $items[0]['id']);
+        $this->assertSame($first, $items[2]['id']);
+        $this->assertSame($this->gestor->profile->name, $items[0]['ownerName']);
+    }
+
+    /** Número de consultas ao banco para montar a lista de liberadas. */
+    private function consultasDaLista(): int
+    {
+        $logger = new class implements SQLLogger {
+            public int $count = 0;
+
+            function startQuery($sql, ?array $params = null, ?array $types = null)
+            {
+                $this->count++;
+            }
+
+            function stopQuery()
+            {
+            }
+        };
+
+        $this->app->em->clear();
+        $configuration = $this->app->em->getConnection()->getConfiguration();
+        $original = $configuration->getSQLLogger();
+        $configuration->setSQLLogger($logger);
+
+        try {
+            $this->plugin()->access()->allowedOpportunities();
+        } finally {
+            $configuration->setSQLLogger($original);
+        }
+
+        return $logger->count;
     }
 
     function testLiberacaoValeParaAOportunidadePrincipal()
