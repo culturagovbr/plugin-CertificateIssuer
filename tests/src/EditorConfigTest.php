@@ -21,6 +21,7 @@ class EditorConfigTest extends TestCase
         $this->assertSame(Plugin::METADATA, $config['metadata']);
         $this->assertSame(Plugin::FILE_GROUP, $config['fileGroup']);
         $this->assertSame(Plugin::IMAGES_GROUP, $config['imagesGroup']);
+        $this->assertSame(Layout::MAX_IMAGES, $config['maxImages']);
         $this->assertStringContainsString($this->fieldRazao, json_encode($config['fields']));
         $this->assertSame($this->app->createUrl(Plugin::CONTROLLER, 'preview', [$this->opportunity->id]), $config['previewUrl']);
         $this->assertFalse($config['lastPhasePublished']);

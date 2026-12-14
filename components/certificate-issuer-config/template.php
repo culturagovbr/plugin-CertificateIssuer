@@ -128,7 +128,7 @@ $this->import('
         </div>
 
         <div class="certificate-issuer__field">
-            <span class="certificate-issuer__label"><?= i::__('Galeria de imagens') ?> <small>({{ images.length }}/<?= \CertificateIssuer\Services\Layout::MAX_IMAGES ?>)</small></span>
+            <span class="certificate-issuer__label"><?= i::__('Galeria de imagens') ?> <small>({{ images.length }}/{{ options.maxImages }})</small></span>
             <small><?= i::__('PNG (de preferência com fundo transparente) ou JPG. Use nos blocos de imagem e de assinatura.') ?></small>
             <div class="certificate-issuer__gallery">
                 <figure v-for="image in images" :key="image.id" class="certificate-issuer__gallery-item">
@@ -143,12 +143,13 @@ $this->import('
                         </template>
                     </mc-confirm-button>
                 </figure>
-                <label class="certificate-issuer__gallery-add" :class="{ disabled: uploading }">
+                <label v-if="!galleryFull" class="certificate-issuer__gallery-add" :class="{ disabled: uploading }">
                     <input type="file" accept="image/png,image/jpeg" :disabled="uploading" @change="uploadImage">
                     <mc-icon :name="uploading ? 'loading' : 'upload'"></mc-icon>
                     <span>{{ uploading ? text('enviando') : text('enviarImagem') }}</span>
                 </label>
             </div>
+            <small v-if="galleryFull"><?= i::__('A galeria chegou ao limite. Exclua uma imagem para enviar outra.') ?></small>
         </div>
     </section>
 
@@ -273,7 +274,7 @@ $this->import('
                             <button v-for="image in images" :key="image.id" type="button" class="certificate-issuer__picker-item" :class="{ active: block.fileId === image.id }" :title="image.description || image.name" @click="block.fileId = image.id">
                                 <img :src="image.url" alt="">
                             </button>
-                            <label class="certificate-issuer__picker-item certificate-issuer__picker-upload" :title="text('enviarImagem')">
+                            <label v-if="!galleryFull" class="certificate-issuer__picker-item certificate-issuer__picker-upload" :title="text('enviarImagem')">
                                 <input type="file" accept="image/png,image/jpeg" :disabled="uploading" @change="uploadImage">
                                 <mc-icon :name="uploading ? 'loading' : 'upload'"></mc-icon>
                             </label>

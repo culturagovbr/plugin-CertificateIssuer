@@ -21,6 +21,7 @@ class EditorConfig
             'metadata' => Plugin::METADATA,
             'fileGroup' => Plugin::FILE_GROUP,
             'imagesGroup' => Plugin::IMAGES_GROUP,
+            'maxImages' => Layout::MAX_IMAGES,
             'fields' => RegistrationData::availableFields($opportunity),
             'fixedPlaceholders' => RegistrationData::fixedPlaceholders(),
             'statuses' => Layout::statusOptions(),

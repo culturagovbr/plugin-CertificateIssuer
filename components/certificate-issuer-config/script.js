@@ -100,6 +100,10 @@ app.component('certificate-issuer-config', {
             return this.images.map(image => image.id);
         },
 
+        galleryFull() {
+            return this.images.length >= this.options.maxImages;
+        },
+
         fontGroups() {
             const labels = { sans: this.text('fontesSemSerifa'), serif: this.text('fontesComSerifa'), script: this.text('fontesManuscritas') };
             const groups = {};
