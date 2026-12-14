@@ -33,22 +33,6 @@ class AccessTest extends TestCase
         return $this->app->repo('Opportunity')->find($this->opportunity->id);
     }
 
-    /** Passa a oportunidade e as fases para um usuário sem papel e devolve esse usuário. */
-    private function donoComum(): \MapasCulturais\Entities\User
-    {
-        $dono = $this->userDirector->createUser();
-
-        $this->app->disableAccessControl();
-        foreach ($this->opportunity->allPhases as $phase) {
-            $phase->owner = $dono->profile;
-            $phase->save(true);
-        }
-        $this->app->enableAccessControl();
-        $this->app->em->clear();
-
-        return $this->app->repo('User')->find($dono->id);
-    }
-
     private function liberadaNoBanco(): bool
     {
         return (bool) $this->app->conn->fetchOne(
@@ -124,7 +108,7 @@ class AccessTest extends TestCase
     function testDonoNaoRevogaPelaEntidade()
     {
         $this->cenario();
-        $this->login($this->donoComum());
+        $this->login($this->gestor);
 
         $opportunity = $this->oportunidade();
         $opportunity->setMetadata(Plugin::ALLOWED_METADATA, null);
@@ -141,7 +125,7 @@ class AccessTest extends TestCase
     function testDonoNaoRevogaPelaApi()
     {
         $this->cenario();
-        $this->login($this->donoComum());
+        $this->login($this->gestor);
 
         $response = $this->executar($this->requestFactory->PATCH_entity($this->oportunidade(), [Plugin::ALLOWED_METADATA => false]));
 
@@ -153,7 +137,7 @@ class AccessTest extends TestCase
     {
         $this->cenario();
         $outro = $this->userDirector->createUser();
-        $this->login($this->donoComum());
+        $this->login($this->gestor);
 
         $opportunity = $this->oportunidade();
         $opportunity->setMetadata(Plugin::ALLOWED_METADATA, null);

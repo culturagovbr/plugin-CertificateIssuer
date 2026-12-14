@@ -70,17 +70,16 @@ class OpportunityCopyTest extends TestCase
         $this->assertOrigemIntacta();
     }
 
-    function testGestorSemPapelCopiaSemLevarOCertificado()
+    function testAdminCopiaSemLevarOCertificado()
     {
         foreach (['duplicate', 'generatemodel', 'generateopportunity'] as $action) {
             $this->origemCompleta();
-            $this->app->em->getConnection()->executeStatement('DELETE FROM role WHERE usr_id = ?', [$this->gestor->id]);
-            $this->recarregarOrigem();
-            $this->assertFalse($this->app->user->is('admin'));
+            $admin = $this->userDirector->createUser('admin');
+            $this->login($admin);
 
             $copy = $this->gerar($action, 'Cópia ' . uniqid(), [
                 'objectType' => 'agent',
-                'ownerEntity' => $this->gestor->profile->id,
+                'ownerEntity' => $admin->profile->id,
             ]);
 
             $this->assertLessThan(400, $this->status, $action);

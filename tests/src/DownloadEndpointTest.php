@@ -78,6 +78,34 @@ class DownloadEndpointTest extends TestCase
         $this->assertSame(403, $this->baixar('preview', $this->opportunity->id)->getStatusCode());
     }
 
+    function testGestorBaixaAntesDaPublicacao()
+    {
+        $this->cenario();
+
+        $this->login($this->gestor);
+        $this->assertFalse($this->gestor->is('admin'));
+
+        $response = $this->baixar('download', $this->registration->id);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringStartsWith('%PDF', (string) $response->getBody());
+    }
+
+    function testGestorDeOutraOportunidadeRecebe403()
+    {
+        $this->cenario();
+        $other = $this->gestor;
+        $other_opportunity = $this->opportunity;
+
+        $this->cenario();
+        $this->publicar();
+
+        $this->login($other);
+        $this->assertSame(200, $this->baixar('preview', $other_opportunity->id)->getStatusCode());
+        $this->assertSame(403, $this->baixar('preview', $this->opportunity->id)->getStatusCode());
+        $this->assertSame(403, $this->baixar('download', $this->registration->id)->getStatusCode());
+    }
+
     function testHtmlDoPdfTrazOsDadosDaInscricao()
     {
         $this->cenario();
@@ -90,14 +118,12 @@ class DownloadEndpointTest extends TestCase
 
     function testMaisLinhasPermitemFonteMaior()
     {
-        $renderer = new PdfRenderer();
-        $dompdf = new \Dompdf\Dompdf();
         $texto = str_repeat('Razão social muito longa ', 8);
 
-        $umaLinha = $renderer->fitFontSize($texto, Layout::normalizeBlock(['fontSize' => 30, 'fit' => true, 'maxLines' => 1]), 200, $dompdf);
-        $duasLinhas = $renderer->fitFontSize($texto, Layout::normalizeBlock(['fontSize' => 30, 'fit' => true, 'maxLines' => 2]), 200, $dompdf);
-
-        $this->assertGreaterThan($umaLinha, $duasLinhas);
+        $this->assertGreaterThan(
+            $this->tamanhoDaFonte(['text' => $texto, 'fontSize' => 30, 'fit' => true, 'maxLines' => 1]),
+            $this->tamanhoDaFonte(['text' => $texto, 'fontSize' => 30, 'fit' => true, 'maxLines' => 2])
+        );
     }
 
     function testTextoLongoQuebraDentroDoBloco()
@@ -112,12 +138,8 @@ class DownloadEndpointTest extends TestCase
 
     function testFonteReduzParaCaberEmUmaLinha()
     {
-        $renderer = new PdfRenderer();
-        $dompdf = new \Dompdf\Dompdf();
-        $block = Layout::normalizeBlock(['fontSize' => 30, 'fit' => true]);
-
-        $curto = $renderer->fitFontSize('Curto', $block, 200, $dompdf);
-        $longo = $renderer->fitFontSize(str_repeat('Razão social muito longa ', 8), $block, 200, $dompdf);
+        $curto = $this->tamanhoDaFonte(['text' => 'Curto', 'fontSize' => 30, 'fit' => true]);
+        $longo = $this->tamanhoDaFonte(['text' => str_repeat('Razão social muito longa ', 8), 'fontSize' => 30, 'fit' => true]);
 
         $this->assertSame(30.0, $curto);
         $this->assertLessThan(30.0, $longo);
@@ -206,13 +228,18 @@ class DownloadEndpointTest extends TestCase
 
     function testImagemDeOutraOportunidadeNaoEntra()
     {
-        $this->cenario(['blocks' => [['type' => 'image', 'fileId' => 123456]]]);
+        $this->cenario();
+        $image = $this->enviarImagem(Plugin::IMAGES_GROUP);
+
+        $this->cenario(['blocks' => [['type' => 'image', 'fileId' => $image->id]]]);
         $this->publicar();
 
         $this->login($this->inscrito);
         $response = $this->baixar('download', $this->registration->id);
 
         $this->assertSame(200, $response->getStatusCode());
+        $this->assertFileExists($this->app->repo('File')->find($image->id)->getPath());
+        $this->assertStringNotContainsString('/Subtype /Image', (string) $response->getBody());
     }
 
     function testAlturaDaLinhaNoPdfSegueOTamanhoDaFonte()
@@ -226,6 +253,15 @@ class DownloadEndpointTest extends TestCase
 
             $this->assertEqualsWithDelta([30.0, 30.0], $this->distanciasEntreLinhas($pdf), 0.5, $font);
         }
+    }
+
+    /** Tamanho da fonte, em pt, que o bloco de texto recebe no certificado. */
+    private function tamanhoDaFonte(array $block): float
+    {
+        $html = (new PdfRenderer())->html(Layout::normalize(['blocks' => [$block]]), []);
+        $this->assertSame(1, preg_match('/class="block" style="[^"]*font-size: ([\d.]+)pt/', $html, $match));
+
+        return (float) $match[1];
     }
 
     /** Distâncias verticais entre as linhas de texto do PDF, em pt. */

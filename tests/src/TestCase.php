@@ -22,6 +22,7 @@ abstract class TestCase extends \Tests\Abstract\TestCase
 
     const CNPJ = '11222333000181';
 
+    /** Dono da oportunidade, sem papel administrativo. */
     protected User $gestor;
 
     protected Opportunity $opportunity;
@@ -57,7 +58,7 @@ abstract class TestCase extends \Tests\Abstract\TestCase
      */
     protected function cenario(array $config = [], int $final_status = Registration::STATUS_APPROVED, bool $fase_intermediaria = false, bool $criar_final = true): void
     {
-        $this->gestor = $this->userDirector->createUser('admin');
+        $this->gestor = $this->userDirector->createUser();
         $this->login($this->gestor);
 
         $this->opportunity = $this->opportunityBuilder
