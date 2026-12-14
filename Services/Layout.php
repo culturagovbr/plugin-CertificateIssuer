@@ -149,6 +149,29 @@ class Layout
         return (self::FONTS[$name] ?? self::FONTS['DejaVu Sans'])['family'];
     }
 
+    /** Pasta dos arquivos de fonte do plugin. */
+    public static function fontsDir(): string
+    {
+        return dirname(__DIR__) . '/assets/fonts';
+    }
+
+    /** Variantes da fonte do plugin: [peso, estilo, arquivo]. A Regular atende a variante sem arquivo próprio. */
+    public static function fontFiles(string $name): array
+    {
+        $prefix = self::FONTS[$name]['files'] ?? null;
+        if (!$prefix) {
+            return [];
+        }
+
+        $files = [];
+        foreach (self::FONT_VARIANTS as [$weight, $style, $suffix]) {
+            $file = "{$prefix}-{$suffix}.ttf";
+            $files[] = [$weight, $style, is_readable(self::fontsDir() . "/{$file}") ? $file : "{$prefix}-Regular.ttf"];
+        }
+
+        return $files;
+    }
+
     /** Status de inscrição que a tela oferece. */
     public static function statusOptions(): array
     {

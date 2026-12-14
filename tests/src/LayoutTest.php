@@ -174,7 +174,7 @@ class LayoutTest extends TestCase
     {
         foreach (Layout::FONTS as $font) {
             if ($font['files']) {
-                $this->assertFileExists(\CertificateIssuer\Services\PdfRenderer::fontsDir() . "/{$font['files']}-Regular.ttf");
+                $this->assertFileExists(Layout::fontsDir() . "/{$font['files']}-Regular.ttf");
             }
         }
     }

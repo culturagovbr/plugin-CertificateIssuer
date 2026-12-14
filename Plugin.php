@@ -4,10 +4,10 @@ namespace CertificateIssuer;
 
 use CertificateIssuer\Services\Access;
 use CertificateIssuer\Services\CopyCleaner;
+use CertificateIssuer\Services\EditorConfig;
 use CertificateIssuer\Services\Eligibility;
 use CertificateIssuer\Services\Layout;
 use CertificateIssuer\Services\PdfRenderer;
-use CertificateIssuer\Services\RegistrationData;
 use MapasCulturais\App;
 use MapasCulturais\Definitions\FileGroup;
 use MapasCulturais\Entities\Opportunity;
@@ -187,9 +187,7 @@ class Plugin extends \MapasCulturais\Plugin
             }
 
             $plugin->enqueueStyle();
-            $this->jsObject['config']['certificateIssuer'] = $plugin->editorConfig($opportunity->firstPhase) + [
-                'fontFiles' => $plugin->fontFiles($this),
-            ];
+            $this->jsObject['config']['certificateIssuer'] = (new EditorConfig())->build($opportunity, $this);
             $this->part('certificate-issuer/opportunity-tab');
         });
 
@@ -285,52 +283,5 @@ class Plugin extends \MapasCulturais\Plugin
     public function downloadUrl(Registration $registration): string
     {
         return App::i()->createUrl(self::CONTROLLER, 'download', [$registration->id]);
-    }
-
-    /** Endereços publicados dos arquivos de fonte do plugin, por variante. */
-    public function fontFiles(\MapasCulturais\Themes\BaseV2\Theme $theme): array
-    {
-        $files = [];
-        foreach (Layout::FONTS as $name => $font) {
-            if (!$font['files']) {
-                continue;
-            }
-
-            foreach (Layout::FONT_VARIANTS as [$weight, $style, $suffix]) {
-                $file = "{$font['files']}-{$suffix}.ttf";
-                if (!is_readable(Services\PdfRenderer::fontsDir() . "/{$file}")) {
-                    $file = "{$font['files']}-Regular.ttf";
-                }
-
-                $files[] = [
-                    'name' => $name,
-                    'weight' => $weight,
-                    'style' => $style,
-                    'url' => $theme->asset("fonts/{$file}", false),
-                ];
-            }
-        }
-
-        return $files;
-    }
-
-    /** Dados que a tela de configuração precisa: campos, status e fontes. */
-    public function editorConfig(Opportunity $opportunity): array
-    {
-        $app = App::i();
-
-        return [
-            'metadata' => self::METADATA,
-            'fileGroup' => self::FILE_GROUP,
-            'imagesGroup' => self::IMAGES_GROUP,
-            'fields' => RegistrationData::availableFields($opportunity),
-            'fixedPlaceholders' => RegistrationData::fixedPlaceholders(),
-            'statuses' => Layout::statusOptions(),
-            'fonts' => Layout::fontOptions(),
-            'defaults' => Layout::defaults(),
-            'blockDefaults' => Layout::allBlockDefaults(),
-            'previewUrl' => $app->createUrl(self::CONTROLLER, 'preview', [$opportunity->id]),
-            'lastPhasePublished' => (bool) $opportunity->lastPhase?->publishedRegistrations,
-        ];
     }
 }

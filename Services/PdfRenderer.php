@@ -184,25 +184,13 @@ HTML;
         $used = array_unique(array_filter(array_map(fn($block) => $block['fontFamily'] ?? null, $config['blocks'])));
 
         foreach ($used as $name) {
-            $font = Layout::FONTS[$name] ?? null;
-            if (!$font || !$font['files']) {
-                continue;
-            }
-
-            foreach (Layout::FONT_VARIANTS as [$weight, $style, $suffix]) {
-                $file = self::fontsDir() . "/{$font['files']}-{$suffix}.ttf";
-                if (!is_readable($file)) {
-                    $file = self::fontsDir() . "/{$font['files']}-Regular.ttf";
-                }
-
-                $metrics->registerFont(['family' => $font['family'], 'weight' => $weight, 'style' => $style], $file);
+            foreach (Layout::fontFiles($name) as [$weight, $style, $file]) {
+                $metrics->registerFont(
+                    ['family' => Layout::fontFamily($name), 'weight' => $weight, 'style' => $style],
+                    Layout::fontsDir() . "/{$file}"
+                );
             }
         }
-    }
-
-    public static function fontsDir(): string
-    {
-        return dirname(__DIR__) . '/assets/fonts';
     }
 
     /** Pasta privada com o cache das fontes processadas pelo dompdf. */
@@ -253,7 +241,7 @@ HTML;
         $options->set('defaultFont', 'DejaVu Sans');
         $options->setFontDir(self::fontCacheDir());
         $options->setFontCache(self::fontCacheDir());
-        $options->setChroot([$options->getRootDir(), self::fontsDir()]);
+        $options->setChroot([$options->getRootDir(), Layout::fontsDir()]);
 
         return new Dompdf($options);
     }
