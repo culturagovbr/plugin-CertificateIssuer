@@ -2,6 +2,7 @@
 
 namespace CertificateIssuer;
 
+use CertificateIssuer\Services\CopyCleaner;
 use CertificateIssuer\Services\Eligibility;
 use CertificateIssuer\Services\Layout;
 use CertificateIssuer\Services\PdfRenderer;
@@ -121,13 +122,14 @@ class Plugin extends \MapasCulturais\Plugin
     {
         $app = App::i();
         $plugin = $this;
+        $cleaner = new CopyCleaner();
 
         // Só o saasSuperAdmin muda a liberação: de outro usuário, liberar é descartado e revogar é recusado.
-        $app->hook('entity(<<*>>Opportunity).save:before', function () use ($app, $plugin) {
+        $app->hook('entity(<<*>>Opportunity).save:before', function () use ($app, $plugin, $cleaner) {
             /** @var Opportunity $this */
             $change = $this->getChangedMetadata()[Plugin::ALLOWED_METADATA] ?? null;
 
-            if (!$change || $plugin->canManageAccess()) {
+            if (!$change || $cleaner->contains($this) || $plugin->canManageAccess()) {
                 return;
             }
 
@@ -144,6 +146,13 @@ class Plugin extends \MapasCulturais\Plugin
             $app->hook("entity(<<*>>Opportunity).file(img:{$transformation}).insert:before", function () {
                 /** @var \MapasCulturais\Entities\File $this */
                 $this->private = (bool) $this->parent?->private;
+            });
+        }
+
+        // As cópias feitas pelo core nascem sem o certificado.
+        foreach (['duplicate', 'generateopportunity', 'generatemodel'] as $action) {
+            $app->hook("ALL(opportunity.{$action}):before", function () use ($cleaner) {
+                $cleaner->start();
             });
         }
 
