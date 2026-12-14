@@ -7,6 +7,10 @@
     max-width: 68rem;
     padding: 0 2rem 3rem;
 
+    @media (max-width: 600px) {
+        padding: 0 1rem 2rem;
+    }
+
     *,
     *::before,
     *::after {
@@ -21,6 +25,10 @@
         border: 1px solid var(--mc-gray-300);
         border-radius: var(--mc-border-radius-sm);
         background: var(--mc-white);
+
+        @media (max-width: 600px) {
+            padding: 1rem;
+        }
     }
 
     &__title {
@@ -86,6 +94,12 @@
         justify-content: space-between;
         gap: 1rem;
         padding: 0.75rem 1rem;
+
+        @media (max-width: 600px) {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
 
         + .certificate-issuer-access__item {
             border-top: 1px solid var(--mc-gray-300);

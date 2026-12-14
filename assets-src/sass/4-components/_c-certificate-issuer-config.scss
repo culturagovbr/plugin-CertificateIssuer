@@ -283,6 +283,11 @@
             color: var(--mc-white);
         }
 
+        button:focus-visible {
+            outline-color: currentColor;
+            outline-offset: -4px;
+        }
+
         &--icons button {
             width: 2.5rem;
             padding: 0;
@@ -848,6 +853,7 @@
 
     &__gallery-add,
     &__picker-upload {
+        position: relative;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -874,9 +880,20 @@
         }
     }
 
+    // campo de arquivo invisível, com o foco do teclado no rótulo
     &__gallery-add input,
     &__picker-upload input {
-        display: none;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    &__gallery-add:has(input:focus-visible),
+    &__picker-upload:has(input:focus-visible) {
+        outline: 2px solid var(--mc-primary-500);
+        outline-offset: 1px;
     }
 
     &__add {

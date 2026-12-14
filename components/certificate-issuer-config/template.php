@@ -90,10 +90,10 @@ $this->import('
             <div class="certificate-issuer__field">
                 <span class="certificate-issuer__label"><?= i::__('Orientação (A4)') ?></span>
                 <div class="certificate-issuer__segmented">
-                    <button type="button" :class="{ active: certificate.orientation === 'landscape' }" @click="certificate.orientation = 'landscape'">
+                    <button type="button" :class="{ active: certificate.orientation === 'landscape' }" :aria-pressed="certificate.orientation === 'landscape'" @click="certificate.orientation = 'landscape'">
                         <span class="certificate-issuer__page-icon certificate-issuer__page-icon--landscape"></span> <?= i::__('Paisagem') ?>
                     </button>
-                    <button type="button" :class="{ active: certificate.orientation === 'portrait' }" @click="certificate.orientation = 'portrait'">
+                    <button type="button" :class="{ active: certificate.orientation === 'portrait' }" :aria-pressed="certificate.orientation === 'portrait'" @click="certificate.orientation = 'portrait'">
                         <span class="certificate-issuer__page-icon certificate-issuer__page-icon--portrait"></span> <?= i::__('Retrato') ?>
                     </button>
                 </div>
@@ -222,7 +222,7 @@ $this->import('
 
                 <ol v-else class="certificate-issuer__list">
                     <li v-for="(item, index) in certificate.blocks" :key="item._uid" :class="{ selected: index === selected }">
-                        <button type="button" class="certificate-issuer__list-item" @click="selected = index">
+                        <button type="button" class="certificate-issuer__list-item" :aria-pressed="index === selected" @click="selected = index">
                             <span class="certificate-issuer__list-number">{{ index + 1 }}</span>
                             <span class="certificate-issuer__list-type">{{ blockTypeLabel(item) }}</span>
                             <span class="certificate-issuer__list-text">{{ blockLabel(item) }}</span>
@@ -268,14 +268,14 @@ $this->import('
                         <legend v-if="block.type === 'image'"><?= i::__('Imagem') ?></legend>
                         <legend v-else><?= i::__('Imagem da assinatura (opcional)') ?></legend>
                         <div class="certificate-issuer__picker">
-                            <button v-if="block.type === 'signature'" type="button" class="certificate-issuer__picker-item certificate-issuer__picker-none" :class="{ active: !block.fileId }" @click="block.fileId = null">
+                            <button v-if="block.type === 'signature'" type="button" class="certificate-issuer__picker-item certificate-issuer__picker-none" :class="{ active: !block.fileId }" :aria-pressed="!block.fileId" @click="block.fileId = null">
                                 <?= i::__('Sem imagem') ?>
                             </button>
-                            <button v-for="image in images" :key="image.id" type="button" class="certificate-issuer__picker-item" :class="{ active: block.fileId === image.id }" :title="image.description || image.name" @click="block.fileId = image.id">
+                            <button v-for="image in images" :key="image.id" type="button" class="certificate-issuer__picker-item" :class="{ active: block.fileId === image.id }" :aria-pressed="block.fileId === image.id" :title="image.description || image.name" @click="block.fileId = image.id">
                                 <img :src="image.url" alt="">
                             </button>
                             <label v-if="!galleryFull" class="certificate-issuer__picker-item certificate-issuer__picker-upload" :title="text('enviarImagem')">
-                                <input type="file" accept="image/png,image/jpeg" :disabled="uploading" @change="uploadImage">
+                                <input type="file" accept="image/png,image/jpeg" :aria-label="text('enviarImagem')" :disabled="uploading" @change="uploadImage">
                                 <mc-icon :name="uploading ? 'loading' : 'upload'"></mc-icon>
                             </label>
                         </div>
@@ -330,6 +330,7 @@ $this->import('
                                     :key="align"
                                     type="button"
                                     :class="{ active: block.align === align }"
+                                    :aria-pressed="block.align === align"
                                     :title="text('alinhar-' + align)"
                                     @click="block.align = align">
                                     <span class="certificate-issuer__align" :class="'certificate-issuer__align--' + align"><i></i><i></i><i></i></span>
