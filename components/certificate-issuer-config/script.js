@@ -42,6 +42,10 @@ app.component('certificate-issuer-config', {
         this.loadFonts();
     },
 
+    mounted() {
+        window.addEventListener('beforeunload', this.confirmExit);
+    },
+
     watch: {
         // Tira dos blocos as imagens que saíram da galeria.
         imageIds(current, previous) {
@@ -131,6 +135,14 @@ app.component('certificate-issuer-config', {
     },
 
     methods: {
+        // Pede confirmação ao sair da página com o certificado não salvo.
+        confirmExit(event) {
+            if (this.dirty) {
+                event.preventDefault();
+                event.returnValue = true;
+            }
+        },
+
         // Configuração completa, com uma chave de tela em cada bloco.
         load(saved, options) {
             const current = Object.assign(JSON.parse(JSON.stringify(options.defaults)), JSON.parse(JSON.stringify(saved || {})));
@@ -536,5 +548,6 @@ app.component('certificate-issuer-config', {
 
     beforeUnmount() {
         this.stopDrag();
+        window.removeEventListener('beforeunload', this.confirmExit);
     },
 });
