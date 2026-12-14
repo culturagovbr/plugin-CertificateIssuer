@@ -97,8 +97,8 @@ Avaliadores não baixam. A aba **Certificado** da inscrição só aparece para q
 |---|---|---|
 | `GET /certificate-issuer/download/{inscrição}` | Regras acima | PDF da inscrição |
 | `GET /certificate-issuer/preview/{oportunidade}` | Quem controla a oportunidade liberada | PDF com valores de exemplo |
-| `POST /certificate-issuer/allow` (`opportunity`) | `saasSuperAdmin` | Libera a oportunidade; responde com os dados dela |
-| `POST /certificate-issuer/revoke` (`opportunity`) | `saasSuperAdmin` | Remove a liberação; responde com os dados dela |
+| `POST /certificate-issuer-access/allow` (`opportunity`) | `saasSuperAdmin` | Libera a oportunidade; responde com os dados dela |
+| `POST /certificate-issuer-access/revoke` (`opportunity`) | `saasSuperAdmin` | Remove a liberação; responde com os dados dela |
 | `GET /painel/certificate-issuer` | `saasSuperAdmin` | Painel **Emissor de certificados** |
 
 ## Dados

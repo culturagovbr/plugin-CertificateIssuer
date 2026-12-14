@@ -10,13 +10,11 @@ use MapasCulturais\App;
 use MapasCulturais\Entities\File;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
-use MapasCulturais\i;
 
 /**
  * Rotas do certificado:
  * - GET certificate-issuer/download/{inscrição}: PDF da inscrição;
- * - GET certificate-issuer/preview/{oportunidade}: PDF de prévia com valores de exemplo, para o gestor;
- * - POST certificate-issuer/allow e certificate-issuer/revoke: liberação da oportunidade, para o saasSuperAdmin.
+ * - GET certificate-issuer/preview/{oportunidade}: PDF de prévia com valores de exemplo, para o gestor.
  */
 class Certificate extends \MapasCulturais\Controller
 {
@@ -73,40 +71,6 @@ class Certificate extends \MapasCulturais\Controller
         );
     }
 
-    function POST_allow()
-    {
-        $this->setAllowed(true);
-    }
-
-    function POST_revoke()
-    {
-        $this->setAllowed(false);
-    }
-
-    /** Libera ou revoga a oportunidade enviada e responde com os dados dela. */
-    private function setAllowed(bool $allowed): void
-    {
-        $app = App::i();
-        $this->requireScreenRequest();
-        $this->requireAuthentication();
-
-        $access = Plugin::instance()->access();
-
-        if (!$access->canManage()) {
-            $app->halt(403);
-        }
-
-        $opportunity = $app->repo('Opportunity')->find((int) ($this->data['opportunity'] ?? 0));
-
-        if (!$opportunity instanceof Opportunity) {
-            $app->halt(404);
-        }
-
-        $opportunity = $access->setAllowed($opportunity, $allowed);
-
-        $this->json($access->summary($opportunity));
-    }
-
     /** Caminho da imagem, ou da cópia reduzida pela transformação do core quando passa de $max_side pixels. */
     private function reducedPath(File $file, string $transformation, int $max_side): string
     {
@@ -131,17 +95,6 @@ class Certificate extends \MapasCulturais\Controller
         }
 
         return $reduced->getPath();
-    }
-
-    /** Pedido feito pela tela: JSON ou XMLHttpRequest. */
-    private function requireScreenRequest(): void
-    {
-        $request = App::i()->request;
-        $content_type = strtolower((string) $request->getHeaderLine('Content-Type'));
-
-        if ($request->getHeaderLine('X-Requested-With') !== 'XMLHttpRequest' && !str_starts_with($content_type, 'application/json')) {
-            $this->json(['error' => i::__('Pedido inválido.')], 400);
-        }
     }
 
     /** Caminho local da arte de fundo da oportunidade, reduzida quando passa do limite, ou null. */

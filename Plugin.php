@@ -38,8 +38,11 @@ class Plugin extends \MapasCulturais\Plugin
     /** Transformação de imagem do core que reduz as imagens dos blocos. */
     const IMAGE_TRANSFORMATION = 'certificateIssuerImage';
 
-    /** Controlador das rotas de download, prévia e liberação. */
+    /** Controlador das rotas de download e prévia. */
     const CONTROLLER = 'certificate-issuer';
+
+    /** Controlador das rotas de liberação do painel. */
+    const ACCESS_CONTROLLER = 'certificate-issuer-access';
 
     /** Metadado da oportunidade que a libera para o emissor de certificados. */
     const ALLOWED_METADATA = 'certificateIssuerAllowed';
@@ -79,6 +82,7 @@ class Plugin extends \MapasCulturais\Plugin
 
         if ($this->config['enabled']) {
             $app->registerController(self::CONTROLLER, Controllers\Certificate::class);
+            $app->registerController(self::ACCESS_CONTROLLER, Controllers\Access::class);
         }
 
         $this->registerOpportunityMetadata(self::METADATA, [
@@ -229,8 +233,8 @@ class Plugin extends \MapasCulturais\Plugin
             $plugin->enqueueStyle();
             $app->view->jsObject['config']['certificateIssuerAccess'] = [
                 'opportunities' => $plugin->access()->allowedOpportunities(),
-                'allowUrl' => $app->createUrl(Plugin::CONTROLLER, 'allow'),
-                'revokeUrl' => $app->createUrl(Plugin::CONTROLLER, 'revoke'),
+                'allowUrl' => $app->createUrl(Plugin::ACCESS_CONTROLLER, 'allow'),
+                'revokeUrl' => $app->createUrl(Plugin::ACCESS_CONTROLLER, 'revoke'),
             ];
 
             $this->render(Plugin::PANEL);

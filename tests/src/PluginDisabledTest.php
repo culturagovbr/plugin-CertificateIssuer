@@ -37,12 +37,12 @@ class PluginDisabledTest extends TestCase
 
     function testRotasSoComOPluginLigado()
     {
-        $this->assertTrue($this->registraAsRotas(['enabled' => true]));
-        $this->assertFalse($this->registraAsRotas(['enabled' => false]));
+        $this->assertSame([Plugin::CONTROLLER, Plugin::ACCESS_CONTROLLER], $this->rotas(['enabled' => true]));
+        $this->assertSame([], $this->rotas(['enabled' => false]));
     }
 
-    /** Indica se o plugin registra as rotas do certificado com a configuração. */
-    private function registraAsRotas(array $config): bool
+    /** Controladores que o plugin registra com a configuração. */
+    private function rotas(array $config): array
     {
         $property = new \ReflectionProperty($this->app, '_register');
         $register = $property->getValue($this->app);
@@ -50,13 +50,16 @@ class PluginDisabledTest extends TestCase
         $this->app->hooks = new Hooks($this->app);
 
         $empty = $register;
-        unset($empty['controllers'][Plugin::CONTROLLER]);
+        unset($empty['controllers'][Plugin::CONTROLLER], $empty['controllers'][Plugin::ACCESS_CONTROLLER]);
         $property->setValue($this->app, $empty);
 
         try {
             (new Plugin($config))->register();
 
-            return isset($this->app->getRegisteredControllers()[Plugin::CONTROLLER]);
+            return array_values(array_intersect(
+                [Plugin::CONTROLLER, Plugin::ACCESS_CONTROLLER],
+                array_keys($this->app->getRegisteredControllers())
+            ));
         } finally {
             $property->setValue($this->app, $register);
             $this->app->hooks = $hooks;

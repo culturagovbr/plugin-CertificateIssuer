@@ -190,7 +190,7 @@ class AccessTest extends TestCase
         $this->logout();
 
         $this->assertSame(401, $this->executar($this->requestFactory->GET('panel', Plugin::PANEL))->getStatusCode());
-        $this->assertSame(401, $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'revoke', [], ['opportunity' => $this->opportunity->id]))->getStatusCode());
+        $this->assertSame(401, $this->executar($this->requestFactory->POST(Plugin::ACCESS_CONTROLLER, 'revoke', [], ['opportunity' => $this->opportunity->id]))->getStatusCode());
         $this->assertTrue($this->liberadaNoBanco());
     }
 
@@ -213,14 +213,14 @@ class AccessTest extends TestCase
         $this->revogarComoSistema();
         $this->login($this->superAdmin());
 
-        $response = $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'allow', [], ['opportunity' => $this->opportunity->id]));
+        $response = $this->executar($this->requestFactory->POST(Plugin::ACCESS_CONTROLLER, 'allow', [], ['opportunity' => $this->opportunity->id]));
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame($this->opportunity->id, json_decode((string) $response->getBody(), true)['id']);
         $this->app->em->clear();
         $this->assertTrue($this->plugin()->access()->isAllowed($this->oportunidade()));
         $this->assertContains($this->opportunity->id, array_column($this->plugin()->access()->allowedOpportunities(), 'id'));
 
-        $response = $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'revoke', [], ['opportunity' => $this->opportunity->id]));
+        $response = $this->executar($this->requestFactory->POST(Plugin::ACCESS_CONTROLLER, 'revoke', [], ['opportunity' => $this->opportunity->id]));
         $this->assertSame(200, $response->getStatusCode());
         $this->app->em->clear();
         $this->assertFalse($this->plugin()->access()->isAllowed($this->oportunidade()));
@@ -281,7 +281,7 @@ class AccessTest extends TestCase
         $this->revogarComoSistema();
         $this->login($this->superAdmin());
 
-        $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'allow', [], ['opportunity' => $this->lastPhase->id]));
+        $this->executar($this->requestFactory->POST(Plugin::ACCESS_CONTROLLER, 'allow', [], ['opportunity' => $this->lastPhase->id]));
 
         $this->app->em->clear();
         $this->assertTrue($this->plugin()->access()->isAllowed($this->oportunidade()));
@@ -294,7 +294,7 @@ class AccessTest extends TestCase
         $this->revogarComoSistema();
         $this->login($this->gestor);
 
-        $this->assertSame(403, $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'allow', [], ['opportunity' => $this->opportunity->id]))->getStatusCode());
+        $this->assertSame(403, $this->executar($this->requestFactory->POST(Plugin::ACCESS_CONTROLLER, 'allow', [], ['opportunity' => $this->opportunity->id]))->getStatusCode());
         $this->app->em->clear();
         $this->assertFalse($this->plugin()->access()->isAllowed($this->oportunidade()));
     }
@@ -304,7 +304,7 @@ class AccessTest extends TestCase
         $this->cenario();
         $this->login($this->gestor);
 
-        $this->assertSame(403, $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'revoke', [], ['opportunity' => $this->opportunity->id]))->getStatusCode());
+        $this->assertSame(403, $this->executar($this->requestFactory->POST(Plugin::ACCESS_CONTROLLER, 'revoke', [], ['opportunity' => $this->opportunity->id]))->getStatusCode());
         $this->assertTrue($this->liberadaNoBanco());
     }
 
@@ -313,7 +313,7 @@ class AccessTest extends TestCase
         $this->cenario();
         $this->login($this->superAdmin());
 
-        $this->assertSame(404, $this->executar($this->requestFactory->POST(Plugin::CONTROLLER, 'allow', [], ['opportunity' => 999999999]))->getStatusCode());
+        $this->assertSame(404, $this->executar($this->requestFactory->POST(Plugin::ACCESS_CONTROLLER, 'allow', [], ['opportunity' => 999999999]))->getStatusCode());
     }
 
     /** Formulário enviado de outro site, sem os cabeçalhos da tela. */
@@ -322,12 +322,12 @@ class AccessTest extends TestCase
         $this->cenario();
         $this->login($this->superAdmin());
 
-        $revogar = $this->requestFactory->POST(Plugin::CONTROLLER, 'revoke', [], ['opportunity' => $this->opportunity->id], ajax: false);
+        $revogar = $this->requestFactory->POST(Plugin::ACCESS_CONTROLLER, 'revoke', [], ['opportunity' => $this->opportunity->id], ajax: false);
         $this->assertSame(400, $this->executar($revogar)->getStatusCode());
         $this->assertTrue($this->liberadaNoBanco());
 
         $this->revogarComoSistema();
-        $liberar = $this->requestFactory->POST(Plugin::CONTROLLER, 'allow', [], ['opportunity' => $this->opportunity->id], ajax: false);
+        $liberar = $this->requestFactory->POST(Plugin::ACCESS_CONTROLLER, 'allow', [], ['opportunity' => $this->opportunity->id], ajax: false);
         $this->assertSame(400, $this->executar($liberar)->getStatusCode());
         $this->assertFalse($this->liberadaNoBanco());
     }
