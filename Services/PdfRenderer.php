@@ -4,6 +4,7 @@ namespace CertificateIssuer\Services;
 
 use Dompdf\Dompdf;
 use Dompdf\Options;
+use MapasCulturais\App;
 
 /**
  * Gera o PDF do certificado em A4: a arte de fundo em página inteira e cada
@@ -197,8 +198,8 @@ HTML;
     public static function fontCacheDir(): string
     {
         $dir = PRIVATE_FILES_PATH . 'certificate-issuer/fonts';
-        if (!is_dir($dir)) {
-            mkdir($dir, 0700, true);
+        if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
+            App::i()->log->error("CertificateIssuer: falha ao criar a pasta de fontes do PDF: {$dir}");
         }
 
         return $dir;

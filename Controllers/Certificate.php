@@ -110,14 +110,27 @@ class Certificate extends \MapasCulturais\Controller
     /** Caminho da imagem, ou da cópia reduzida pela transformação do core quando passa de $max_side pixels. */
     private function reducedPath(File $file, string $transformation, int $max_side): string
     {
+        $log = App::i()->log;
         $path = $file->getPath();
         $size = @getimagesize($path);
 
-        if (!$size || max($size[0], $size[1]) <= $max_side) {
+        if (!$size) {
+            $log->error("CertificateIssuer: imagem {$file->id} ausente ou ilegível: {$path}");
             return $path;
         }
 
-        return $file->transform($transformation)?->getPath() ?: $path;
+        if (max($size[0], $size[1]) <= $max_side) {
+            return $path;
+        }
+
+        $reduced = $file->transform($transformation);
+
+        if (!$reduced || $reduced->equals($file) || !is_readable($reduced->getPath())) {
+            $log->warning("CertificateIssuer: imagem {$file->id} usada no tamanho original, sem a cópia reduzida: {$path}");
+            return $path;
+        }
+
+        return $reduced->getPath();
     }
 
     /** Pedido feito pela tela: JSON ou XMLHttpRequest. */
