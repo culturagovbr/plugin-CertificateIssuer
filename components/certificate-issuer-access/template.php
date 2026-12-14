@@ -57,7 +57,7 @@ $this->import('
         <h2 class="certificate-issuer-access__title">
             <?= i::__('Oportunidades liberadas') ?>
             <span class="certificate-issuer-access__count">
-                <template v-if="term">{{ filteredOpportunities.length }} <?= i::__('de') ?> </template>{{ opportunities.length }}
+                {{ term ? text('contagemFiltrada', { filtradas: filteredOpportunities.length, total: opportunities.length }) : opportunities.length }}
             </span>
         </h2>
 

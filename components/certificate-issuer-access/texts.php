@@ -5,6 +5,7 @@ use MapasCulturais\i;
 return [
     'liberada' => i::__('Oportunidade liberada para o emissor de certificados.'),
     'revogada' => i::__('Acesso ao emissor de certificados removido.'),
+    'contagemFiltrada' => i::__('{filtradas} de {total}'),
     'erro' => i::__('Não foi possível concluir a operação.'),
     'status-1' => i::__('Publicada'),
     'status-0' => i::__('Rascunho'),

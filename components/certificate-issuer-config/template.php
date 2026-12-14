@@ -237,7 +237,7 @@ $this->import('
                 </ol>
 
                 <div v-if="block" class="certificate-issuer__form" :key="block._uid">
-                    <h4>{{ blockTypeLabel(block) }} · <?= i::__('bloco') ?> {{ selected + 1 }}</h4>
+                    <h4>{{ text('tituloDoBloco', { tipo: blockTypeLabel(block), numero: selected + 1 }) }}</h4>
 
                     <fieldset v-if="block.type === 'text'">
                         <legend><?= i::__('Conteúdo') ?></legend>

@@ -13,6 +13,7 @@ return [
     'tipo-text' => i::__('Texto'),
     'tipo-signature' => i::__('Assinatura'),
     'tipo-image' => i::__('Imagem'),
+    'tituloDoBloco' => i::__('{tipo} · bloco {numero}'),
     'fontesSemSerifa' => i::__('Sem serifa'),
     'fontesComSerifa' => i::__('Com serifa'),
     'fontesManuscritas' => i::__('Manuscrita'),

@@ -17,10 +17,8 @@ class RegistrationData
     /** Tipos de campo sem valor de texto para o certificado. */
     const IGNORED_TYPES = ['file', 'section', 'persons', 'links', 'addresses', 'space-field'];
 
-    const MONTHS = [
-        1 => 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-        'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
-    ];
+    /** Prefixo da chave dos campos do formulário, seguido do id do campo. */
+    const FIELD_PREFIX = 'field_';
 
     /** Placeholders que não dependem do formulário. */
     public static function fixedPlaceholders(): array
@@ -62,7 +60,7 @@ class RegistrationData
             }
 
             $fields[] = [
-                'key' => 'field_' . $row['id'],
+                'key' => self::FIELD_PREFIX . $row['id'],
                 'title' => $row['title'],
                 'type' => $row['field_type'],
                 'phase' => (int) $row['opportunity_id'] === $first_phase->id ? i::__('Inscrição') : $row['phase_name'],
@@ -150,14 +148,14 @@ class RegistrationData
         );
 
         $metas = $conn->fetchAllAssociative(
-            "SELECT object_id, key, value FROM registration_meta WHERE object_id IN (?) AND key LIKE 'field\\_%' ORDER BY object_id",
-            [array_keys($registrations)],
-            [\Doctrine\DBAL\ArrayParameterType::INTEGER]
+            "SELECT object_id, key, value FROM registration_meta WHERE object_id IN (?) AND key LIKE ? ORDER BY object_id",
+            [array_keys($registrations), addcslashes(self::FIELD_PREFIX, '_%') . '%'],
+            [\Doctrine\DBAL\ArrayParameterType::INTEGER, \Doctrine\DBAL\ParameterType::STRING]
         );
 
         $values = [];
         foreach ($metas as $meta) {
-            $field_id = (int) substr($meta['key'], 6);
+            $field_id = (int) substr($meta['key'], strlen(self::FIELD_PREFIX));
             $field = $fields[$field_id] ?? null;
 
             if (!$field || in_array($field['field_type'], self::IGNORED_TYPES, true)) {
@@ -226,9 +224,15 @@ class RegistrationData
         return trim($value);
     }
 
+    /** Data com o mês por extenso, como "9 de março de 2026". */
     public static function longDate(\DateTimeInterface $date): string
     {
-        return $date->format('j') . ' de ' . self::MONTHS[(int) $date->format('n')] . ' de ' . $date->format('Y');
+        $months = [
+            1 => i::__('janeiro'), i::__('fevereiro'), i::__('março'), i::__('abril'), i::__('maio'), i::__('junho'),
+            i::__('julho'), i::__('agosto'), i::__('setembro'), i::__('outubro'), i::__('novembro'), i::__('dezembro'),
+        ];
+
+        return sprintf(i::__('%1$s de %2$s de %3$s'), $date->format('j'), $months[(int) $date->format('n')], $date->format('Y'));
     }
 
     /** Ids das fases da oportunidade, como o core as lista. */
