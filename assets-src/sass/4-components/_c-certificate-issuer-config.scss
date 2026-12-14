@@ -115,11 +115,26 @@
     &__header-actions {
         display: flex;
         flex-wrap: wrap;
+        justify-content: flex-end;
         gap: 0.5rem;
+        max-width: 26rem;
+
+        @media (max-width: 1024px) {
+            justify-content: flex-start;
+        }
 
         .button[disabled] {
             opacity: 0.5;
             cursor: not-allowed;
+        }
+    }
+
+    &__header-note {
+        flex-basis: 100%;
+        text-align: right;
+
+        @media (max-width: 1024px) {
+            text-align: left;
         }
     }
 

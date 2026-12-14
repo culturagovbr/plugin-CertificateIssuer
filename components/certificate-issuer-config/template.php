@@ -29,9 +29,11 @@ $this->import('
             <a class="button button--primary-outline button--icon" :href="options.previewUrl" target="_blank" rel="noopener" :title="text('previaAjuda')">
                 <mc-icon name="download"></mc-icon> <?= i::__('Prévia em PDF') ?>
             </a>
-            <button type="button" class="button button--primary button--icon" :disabled="saving || !dirty" @click="save()">
+            <button type="button" class="button button--primary button--icon" :disabled="saving || !dirty || missingStatus" @click="save()">
                 <mc-icon name="check"></mc-icon> {{ saving ? text('salvando') : text('salvar') }}
             </button>
+            <small v-if="missingStatus" class="certificate-issuer__header-note certificate-issuer__error" role="status"><?= i::__('Escolha ao menos um status para salvar.') ?></small>
+            <small v-else-if="dirty" class="certificate-issuer__header-note" role="status"><?= i::__('A prévia em PDF mostra a última versão salva.') ?></small>
         </div>
     </header>
 
@@ -278,12 +280,12 @@ $this->import('
                         </div>
                         <label v-if="block.type === 'signature'" class="certificate-issuer__inline">
                             <?= i::__('Altura da área da imagem') ?>
-                            <input type="number" min="3" max="60" step="1" v-model.number="block.imageHeight"> mm
+                            <input type="number" min="3" max="60" step="1" v-bind="numberField('imageHeight')"> mm
                         </label>
                         <mc-toggle v-if="block.type === 'image'" :model-value="block.keepRatio" @update:model-value="toggleKeepRatio()" label="<?= i::esc_attr__('Manter proporção (desligado, a altura fica livre para esticar)') ?>"></mc-toggle>
                         <label v-if="block.type === 'image' && !block.keepRatio" class="certificate-issuer__inline">
                             <?= i::__('Altura') ?>
-                            <input type="number" min="1" max="100" step="0.1" v-model.number="block.height"> <?= i::__('% da página') ?>
+                            <input type="number" min="1" max="100" step="0.1" v-bind="numberField('height')"> <?= i::__('% da página') ?>
                         </label>
                         <label v-if="block.type === 'image'" class="certificate-issuer__inline">
                             <?= i::__('Opacidade') ?>
@@ -295,9 +297,9 @@ $this->import('
                     <fieldset>
                         <legend><?= i::__('Posição e largura (% da página)') ?></legend>
                         <div class="certificate-issuer__grid certificate-issuer__grid--3">
-                            <label><?= i::__('Esquerda') ?><input type="number" min="0" max="100" step="0.1" v-model.number="block.x"></label>
-                            <label><?= i::__('Topo') ?><input type="number" min="0" max="100" step="0.1" v-model.number="block.y"></label>
-                            <label><?= i::__('Largura') ?><input type="number" min="1" max="100" step="0.1" v-model.number="block.width"></label>
+                            <label><?= i::__('Esquerda') ?><input type="number" min="0" max="100" step="0.1" v-bind="numberField('x')"></label>
+                            <label><?= i::__('Topo') ?><input type="number" min="0" max="100" step="0.1" v-bind="numberField('y')"></label>
+                            <label><?= i::__('Largura') ?><input type="number" min="1" max="100" step="0.1" v-bind="numberField('width')"></label>
                         </div>
                     </fieldset>
 
@@ -311,14 +313,14 @@ $this->import('
                                     </optgroup>
                                 </select>
                             </label>
-                            <label><?= i::__('Tamanho (pt)') ?><input type="number" min="4" max="120" step="0.5" v-model.number="block.fontSize"></label>
+                            <label><?= i::__('Tamanho (pt)') ?><input type="number" min="4" max="120" step="0.5" v-bind="numberField('fontSize')"></label>
                             <label><?= i::__('Cor') ?>
                                 <span class="certificate-issuer__color">
                                     <input type="color" v-model="block.color">
                                     <code>{{ block.color }}</code>
                                 </span>
                             </label>
-                            <label v-if="block.type === 'text'"><?= i::__('Altura da linha') ?><input type="number" min="0.8" max="3" step="0.1" v-model.number="block.lineHeight"></label>
+                            <label v-if="block.type === 'text'"><?= i::__('Altura da linha') ?><input type="number" min="0.8" max="3" step="0.1" v-bind="numberField('lineHeight')"></label>
                         </div>
 
                         <div class="certificate-issuer__toolbar">
@@ -348,7 +350,7 @@ $this->import('
                                     <code>{{ block.lineColor }}</code>
                                 </span>
                             </label>
-                            <label><?= i::__('Espessura (pt, 0 sem linha)') ?><input type="number" min="0" max="5" step="0.25" v-model.number="block.lineThickness"></label>
+                            <label><?= i::__('Espessura (pt, 0 sem linha)') ?><input type="number" min="0" max="5" step="0.25" v-bind="numberField('lineThickness')"></label>
                         </div>
                     </fieldset>
 
@@ -357,7 +359,7 @@ $this->import('
                         <mc-toggle v-model="block.fit" label="<?= i::esc_attr__('Reduzir a fonte quando o texto não couber') ?>"></mc-toggle>
                         <label v-if="block.fit" class="certificate-issuer__inline">
                             <?= i::__('Até') ?>
-                            <input type="number" min="1" max="10" step="1" v-model.number="block.maxLines">
+                            <input type="number" min="1" max="10" step="1" v-bind="numberField('maxLines')">
                             <?= i::__('linha(s)') ?>
                         </label>
                     </fieldset>

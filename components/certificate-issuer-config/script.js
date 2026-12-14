@@ -74,6 +74,11 @@ app.component('certificate-issuer-config', {
             return this.snapshot(this.certificate) !== this.savedSnapshot;
         },
 
+        // Emissão ligada sem nenhum status que dê direito ao certificado.
+        missingStatus() {
+            return this.certificate.enabled && !this.certificate.statuses.length;
+        },
+
         page() {
             return this.certificate.orientation === 'portrait' ? { width: 210, height: 297 } : { width: 297, height: 210 };
         },
@@ -278,6 +283,26 @@ app.component('certificate-issuer-config', {
         changeFont(name) {
             this.block.fontFamily = name;
             this.loadFont(name);
+        },
+
+        // Campo numérico do bloco: aceita só números dentro dos limites e, ao sair, mostra o valor que vale.
+        numberField(name) {
+            const block = this.block;
+
+            return {
+                value: block[name],
+                onInput: ({ target }) => {
+                    if (target.value !== '' && !target.validity.rangeUnderflow && !target.validity.rangeOverflow) {
+                        block[name] = Number(target.value);
+                    }
+                },
+                onChange: ({ target }) => {
+                    if (target.value !== '') {
+                        block[name] = Math.min(Number(target.max), Math.max(Number(target.min), Number(target.value)));
+                    }
+                    target.value = block[name];
+                },
+            };
         },
 
         imageById(id) {
