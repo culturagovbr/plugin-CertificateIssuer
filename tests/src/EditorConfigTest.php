@@ -46,7 +46,7 @@ class EditorConfigTest extends TestCase
             $screen["{$font['name']} {$font['weight']} {$font['style']}"] = md5($content);
         }
 
-        $this->assertCount(28, $screen);
+        $this->assertCount(32, $screen);
         $this->assertSame($this->pdfFonts(), $screen);
     }
 
