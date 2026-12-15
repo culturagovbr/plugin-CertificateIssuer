@@ -9,6 +9,12 @@ Editor do certificado na aba **Certificado** da edição da oportunidade. Aparec
 - **Salvar certificado** grava a configuração no metadado `certificateIssuer` da oportunidade; o servidor normaliza o valor (`Services\Layout::normalize`).
 - **Prévia em PDF** abre o PDF da configuração já salva, com valores de exemplo.
 
+A tela é dividida em três componentes:
+
+- `<certificate-issuer-config>`: regras, arte, galeria, lista de blocos e gravação. É o dono da configuração.
+- [`<certificate-issuer-preview>`](../certificate-issuer-preview/README.md): a prévia, com arrastar e redimensionar.
+- [`<certificate-issuer-block-form>`](../certificate-issuer-block-form/README.md): o formulário do bloco selecionado.
+
 Os dados vêm de `$MAPAS.config.certificateIssuer`, montado por `Services\EditorConfig`: campos disponíveis, placeholders fixos, status, limite da galeria, fontes e seus arquivos, valores padrão, endereço da prévia e se a fase final já foi publicada.
 
 ## Propriedades

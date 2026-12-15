@@ -21,7 +21,7 @@ class PdfRenderer
     /** Maior lado das imagens dos blocos, em pixels. */
     const IMAGE_MAX_SIDE = 2000;
 
-    // Medidas repetidas na prévia do editor (certificate-issuer-config/script.js).
+    // Medidas repetidas na prévia do editor (certificate-issuer-preview/script.js).
 
     const MM_PER_INCH = 25.4;
 
