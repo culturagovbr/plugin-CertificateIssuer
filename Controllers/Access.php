@@ -5,7 +5,6 @@ namespace CertificateIssuer\Controllers;
 use CertificateIssuer\Plugin;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Opportunity;
-use MapasCulturais\i;
 
 /**
  * Rotas do painel de liberação, para o saasSuperAdmin:
@@ -14,6 +13,8 @@ use MapasCulturais\i;
  */
 class Access extends \MapasCulturais\Controller
 {
+    use Traits\ScreenRequest;
+
     function POST_allow()
     {
         $this->setAllowed(true);
@@ -49,17 +50,6 @@ class Access extends \MapasCulturais\Controller
 
         if (!Plugin::instance()->access()->canManage()) {
             App::i()->halt(403);
-        }
-    }
-
-    /** Pedido feito pela tela: JSON ou XMLHttpRequest. */
-    private function requireScreenRequest(): void
-    {
-        $request = App::i()->request;
-        $content_type = strtolower((string) $request->getHeaderLine('Content-Type'));
-
-        if ($request->getHeaderLine('X-Requested-With') !== 'XMLHttpRequest' && !str_starts_with($content_type, 'application/json')) {
-            $this->json(['error' => i::__('Pedido inválido.')], 400);
         }
     }
 }
