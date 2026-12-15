@@ -1,6 +1,6 @@
 # Fontes do certificado
 
-Fontes usadas no PDF e na prévia da tela, obtidas no Google Fonts (TTF estático, conjunto completo de caracteres).
+Fontes usadas no PDF e na prévia da tela, em TTF estático com o conjunto completo de caracteres. As de licença SIL vêm do Google Fonts.
 
 | Família | Arquivos | Licença |
 |---|---|---|
@@ -11,7 +11,10 @@ Fontes usadas no PDF e na prévia da tela, obtidas no Google Fonts (TTF estátic
 | Lora | `Lora-*.ttf` | SIL Open Font License 1.1 |
 | Playfair Display | `PlayfairDisplay-*.ttf` | SIL Open Font License 1.1 |
 | Great Vibes | `GreatVibes-Regular.ttf` | SIL Open Font License 1.1 |
+| TeX Gyre Adventor | `TeXGyreAdventor-*.ttf` | GUST Font License (`GUST-FONT-LICENSE.txt`) |
 
-Texto da licença: https://openfontlicense.org/open-font-license-official-text/
+Texto da licença SIL: https://openfontlicense.org/open-font-license-official-text/
+
+A TeX Gyre Adventor vem do CTAN (`fonts/tex-gyre/opentype`), convertida de OpenType CFF para TrueType com o fontTools, sem mudar os desenhos nem as medidas.
 
 Para incluir outra família, adicione os arquivos `Nome-Regular.ttf`, `Nome-Bold.ttf`, `Nome-Italic.ttf` e `Nome-BoldItalic.ttf` nesta pasta e registre a família em `Services/Layout.php` (`FONTS`). Variante ausente usa o arquivo `Regular`.

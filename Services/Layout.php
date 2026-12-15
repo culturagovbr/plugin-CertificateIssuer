@@ -16,6 +16,7 @@ class Layout
         'Open Sans' => ['family' => 'Open Sans', 'files' => 'OpenSans', 'group' => 'sans'],
         'Roboto' => ['family' => 'Roboto', 'files' => 'Roboto', 'group' => 'sans'],
         'Lato' => ['family' => 'Lato', 'files' => 'Lato', 'group' => 'sans'],
+        'TeX Gyre Adventor' => ['family' => 'TeX Gyre Adventor', 'files' => 'TeXGyreAdventor', 'group' => 'sans'],
         'DejaVu Sans' => ['family' => 'DejaVu Sans', 'files' => null, 'group' => 'sans'],
         'Helvetica' => ['family' => 'Helvetica', 'files' => null, 'group' => 'sans'],
         'Lora' => ['family' => 'Lora', 'files' => 'Lora', 'group' => 'serif'],
