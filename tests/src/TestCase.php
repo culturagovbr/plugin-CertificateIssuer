@@ -106,6 +106,30 @@ abstract class TestCase extends \Tests\Abstract\TestCase
         return $path;
     }
 
+    /** Cria um zip temporário com as entradas, pelo nome, apagado no fim do teste. */
+    protected function zipTemporario(array $entradas): string
+    {
+        $path = sys_get_temp_dir() . '/certificate-issuer-' . uniqid() . '.zip';
+        $this->temporaries[] = $path;
+
+        $zip = new \ZipArchive();
+        $zip->open($path, \ZipArchive::CREATE);
+        foreach ($entradas as $name => $content) {
+            $zip->addFromString($name, $content);
+        }
+        $zip->close();
+
+        return $path;
+    }
+
+    /** Anota um arquivo temporário para apagar no fim do teste. */
+    protected function temporario(string $path): string
+    {
+        $this->temporaries[] = $path;
+
+        return $path;
+    }
+
     /**
      * Monta a oportunidade, a inscrição selecionada e a configuração do certificado.
      * Com `$fase_intermediaria`, cria uma fase de coleta com um campo próprio; sem `$criar_final`, a inscrição não chega à fase final.

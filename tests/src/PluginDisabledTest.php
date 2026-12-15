@@ -8,6 +8,9 @@ use MapasCulturais\Hooks;
 /** Plugin desligado na configuração: as telas somem e as proteções dos dados continuam. */
 class PluginDisabledTest extends TestCase
 {
+    /** Controladores registrados só com o plugin ligado. */
+    const CONTROLLERS = [Plugin::CONTROLLER, Plugin::ACCESS_CONTROLLER, Plugin::DESIGN_CONTROLLER];
+
     const SCREENS = [
         'GET(panel.' . Plugin::PANEL . ')',
         'template(opportunity.edit.tabs):end',
@@ -37,7 +40,7 @@ class PluginDisabledTest extends TestCase
 
     function testRotasSoComOPluginLigado()
     {
-        $this->assertSame([Plugin::CONTROLLER, Plugin::ACCESS_CONTROLLER], $this->rotas(['enabled' => true]));
+        $this->assertSame(self::CONTROLLERS, $this->rotas(['enabled' => true]));
         $this->assertSame([], $this->rotas(['enabled' => false]));
     }
 
@@ -50,14 +53,16 @@ class PluginDisabledTest extends TestCase
         $this->app->hooks = new Hooks($this->app);
 
         $empty = $register;
-        unset($empty['controllers'][Plugin::CONTROLLER], $empty['controllers'][Plugin::ACCESS_CONTROLLER]);
+        foreach (self::CONTROLLERS as $controller) {
+            unset($empty['controllers'][$controller]);
+        }
         $property->setValue($this->app, $empty);
 
         try {
             (new Plugin($config))->register();
 
             return array_values(array_intersect(
-                [Plugin::CONTROLLER, Plugin::ACCESS_CONTROLLER],
+                self::CONTROLLERS,
                 array_keys($this->app->getRegisteredControllers())
             ));
         } finally {
