@@ -76,6 +76,19 @@ Campos do formulário, de qualquer fase da oportunidade: `{field_<id>}`. A tela 
 | `{data.emissao}` | Data do download, `dd/mm/aaaa` |
 | `{data.extenso}` | Data do download por extenso |
 
+## Exportar e importar o design
+
+No topo da aba **Certificado**, **Exportar design** baixa um zip para levar o design a outra oportunidade.
+
+- **O zip leva:** a orientação, o nome do arquivo baixado, os blocos, a arte de fundo e as imagens da galeria usadas pelos blocos, nos arquivos originais. Os blocos citam as imagens pelo nome dentro do zip.
+- **O zip não leva:** as regras de emissão (certificado habilitado e status), nem as imagens da galeria que nenhum bloco usa.
+- **Importar design** confere o zip no servidor e mostra, antes de gravar, o que chega e o que será apagado. Ao confirmar, o design, a arte de fundo e toda a galeria da oportunidade são substituídos pelos do zip, e a arte e as imagens antigas são apagadas. **Não há como desfazer.** As regras de emissão da oportunidade não mudam.
+- **Campos do formulário:** `{field_X}` é de cada oportunidade. A confirmação lista os campos que não existem na oportunidade de destino; eles saem em branco no PDF até serem trocados no editor. Os placeholders fixos (`{agente.nomeCompleto}`, `{inscricao.numero}`...) servem em qualquer oportunidade.
+- Com alterações não salvas no editor ou em outros dados da oportunidade, a importação fica desabilitada.
+- Exportar e importar exigem o mesmo acesso de configurar o certificado.
+
+O zip aceito tem só `design.json`, `fundo.png|jpg` e `imagens/NN.png|jpg`, até 30 blocos e 20 imagens, cada imagem usada por um bloco e conferida como PNG ou JPG; qualquer outro arquivo ou caminho recusa o zip inteiro. Se a importação falhar antes de gravar o design, as imagens novas são apagadas e o design anterior fica como estava.
+
 ## Regras de emissão
 
 A inscrição tem certificado quando:
@@ -97,6 +110,9 @@ Avaliadores não baixam. A aba **Certificado** da inscrição só aparece para q
 |---|---|---|
 | `GET /certificate-issuer/download/{inscrição}` | Regras acima | PDF da inscrição |
 | `GET /certificate-issuer/preview/{oportunidade}` | Quem controla a oportunidade liberada | PDF com valores de exemplo |
+| `GET /certificate-issuer-design/export/{oportunidade}` | Quem controla a oportunidade liberada | Zip com o design |
+| `POST /certificate-issuer-design/check/{oportunidade}` (arquivo `design`) | Quem controla a oportunidade liberada | Resumo do que a importação muda, sem gravar |
+| `POST /certificate-issuer-design/import/{oportunidade}` (arquivo `design`) | Quem controla a oportunidade liberada | Substitui o design pelo do zip |
 | `POST /certificate-issuer-access/allow` (`opportunity`) | `saasSuperAdmin` | Libera a oportunidade; responde com os dados dela |
 | `POST /certificate-issuer-access/revoke` (`opportunity`) | `saasSuperAdmin` | Remove a liberação; responde com os dados dela |
 | `GET /painel/certificate-issuer` | `saasSuperAdmin` | Painel **Emissor de certificados** |

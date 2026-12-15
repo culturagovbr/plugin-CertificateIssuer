@@ -138,6 +138,69 @@
         }
     }
 
+    &__transfer {
+        // exportação e importação do design
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+        padding: 0.75rem 1rem;
+        border: 1px dashed var(--mc-gray-300);
+        border-radius: var(--mc-border-radius-sm);
+        background: var(--mc-white);
+
+        > p {
+            color: var(--mc-gray-700);
+            font-size: var(--mc-font-size-xxs);
+        }
+
+        > small {
+            flex-basis: 100%;
+        }
+    }
+
+    &__transfer-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    &__transfer-upload {
+        position: relative;
+        cursor: pointer;
+
+        &.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        &:has(input:focus-visible) {
+            outline: 2px solid var(--mc-primary-500);
+            outline-offset: 1px;
+        }
+
+        // campo de arquivo invisível, com o foco do teclado no rótulo
+        input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
+    }
+
+    &__transfer-summary {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        max-width: 36rem;
+
+        code {
+            margin-left: 0.25rem;
+        }
+    }
+
     &__section {
         // seções numeradas
         display: flex;

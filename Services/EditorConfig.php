@@ -29,6 +29,9 @@ class EditorConfig
             'defaults' => Layout::defaults(),
             'blockDefaults' => Layout::allBlockDefaults(),
             'previewUrl' => App::i()->createUrl(Plugin::CONTROLLER, 'preview', [$opportunity->id]),
+            'exportUrl' => App::i()->createUrl(Plugin::DESIGN_CONTROLLER, 'export', [$opportunity->id]),
+            'checkUrl' => App::i()->createUrl(Plugin::DESIGN_CONTROLLER, 'check', [$opportunity->id]),
+            'importUrl' => App::i()->createUrl(Plugin::DESIGN_CONTROLLER, 'import', [$opportunity->id]),
             'lastPhasePublished' => (bool) $opportunity->lastPhase?->publishedRegistrations,
             'fontFiles' => $this->fontUrls($theme),
         ];

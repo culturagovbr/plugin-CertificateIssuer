@@ -8,6 +8,7 @@ use MapasCulturais\i;
 
 $this->import('
     certificate-issuer-block-form
+    certificate-issuer-design-transfer
     certificate-issuer-preview
     entity-file
     mc-alert
@@ -38,6 +39,8 @@ $this->import('
             <small v-else-if="dirty" class="certificate-issuer__header-note" role="status"><?= i::__('A prévia em PDF mostra a última versão salva.') ?></small>
         </div>
     </header>
+
+    <certificate-issuer-design-transfer :entity="entity" :options="options" :dirty="dirty"></certificate-issuer-design-transfer>
 
     <mc-alert v-if="dirty" type="warning">
         <?= i::__('Há alterações no certificado que ainda não foram salvas. Use o botão "Salvar certificado".') ?>

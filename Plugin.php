@@ -4,6 +4,7 @@ namespace CertificateIssuer;
 
 use CertificateIssuer\Services\Access;
 use CertificateIssuer\Services\CopyCleaner;
+use CertificateIssuer\Services\DesignTransfer;
 use CertificateIssuer\Services\EditorConfig;
 use CertificateIssuer\Services\Eligibility;
 use CertificateIssuer\Services\Layout;
@@ -44,6 +45,9 @@ class Plugin extends \MapasCulturais\Plugin
     /** Controlador das rotas de liberação do painel. */
     const ACCESS_CONTROLLER = 'certificate-issuer-access';
 
+    /** Controlador das rotas de exportação e importação do design. */
+    const DESIGN_CONTROLLER = 'certificate-issuer-design';
+
     /** Metadado da oportunidade que a libera para o emissor de certificados. */
     const ALLOWED_METADATA = 'certificateIssuerAllowed';
 
@@ -56,6 +60,8 @@ class Plugin extends \MapasCulturais\Plugin
     private ?Access $access = null;
 
     private ?Eligibility $eligibility = null;
+
+    private ?DesignTransfer $designTransfer = null;
 
     /**
      * A instância registrada na aplicação, ou null se o plugin não carregou.
@@ -83,6 +89,7 @@ class Plugin extends \MapasCulturais\Plugin
         if ($this->config['enabled']) {
             $app->registerController(self::CONTROLLER, Controllers\Certificate::class);
             $app->registerController(self::ACCESS_CONTROLLER, Controllers\Access::class);
+            $app->registerController(self::DESIGN_CONTROLLER, Controllers\Design::class);
         }
 
         $this->registerOpportunityMetadata(self::METADATA, [
@@ -282,6 +289,12 @@ class Plugin extends \MapasCulturais\Plugin
     public function eligibility(): Eligibility
     {
         return $this->eligibility ??= new Eligibility($this->access());
+    }
+
+    /** Exportação e importação do design do certificado. */
+    public function designTransfer(): DesignTransfer
+    {
+        return $this->designTransfer ??= new DesignTransfer($this->eligibility());
     }
 
     public function downloadUrl(Registration $registration): string
