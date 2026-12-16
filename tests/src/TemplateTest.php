@@ -52,6 +52,18 @@ class TemplateTest extends TestCase
         $this->assertSame('A e B', $html);
     }
 
+    function testValorComQuebraDeLinhaFicaEmUmaLinha()
+    {
+        $html = Template::render("{field_1}\nCNPJ", ['field_1' => " Instituto Arte\nViva  \r\n Cultural "]);
+
+        $this->assertSame('Instituto Arte Viva Cultural<br>CNPJ', $html);
+    }
+
+    function testTextoPuroIgualAoImpresso()
+    {
+        $this->assertSame('**X** e A B', Template::plain('**{field_1}** e {field_2}', ['field_1' => '**X**', 'field_2' => "A\nB"]));
+    }
+
     function testTextoPuroSemMarcacao()
     {
         $this->assertSame('Escola Livre X', Template::plain('**Escola Livre** {field_1}', ['field_1' => 'X']));

@@ -50,6 +50,17 @@ class PdfRendererTest extends TestCase
         $this->assertGreaterThanOrEqual(PdfRenderer::MIN_FIT_SIZE, $longo);
     }
 
+    function testValorComQuebraDeLinhaReduzComoNumaLinha()
+    {
+        $nome = 'Associação Cultural Escola Livre de Formação em Artes Integradas da Região';
+        $bloco = ['text' => '{x}', 'fontSize' => 30, 'fit' => true];
+
+        $this->assertSame(
+            $this->tamanhoDaFonte($bloco, ['x' => $nome]),
+            $this->tamanhoDaFonte($bloco, ['x' => str_replace(' Escola', "\nEscola", $nome)])
+        );
+    }
+
     function testAssinaturaEImagemNoHtml()
     {
         $image = $this->imagemTemporaria(300, 100);
@@ -118,9 +129,9 @@ class PdfRendererTest extends TestCase
     }
 
     /** Tamanho da fonte, em pt, que o bloco de texto recebe no certificado. */
-    private function tamanhoDaFonte(array $block): float
+    private function tamanhoDaFonte(array $block, array $values = []): float
     {
-        $html = (new PdfRenderer())->html(Layout::normalize(['blocks' => [$block]]), []);
+        $html = (new PdfRenderer())->html(Layout::normalize(['blocks' => [$block]]), $values);
         $this->assertSame(1, preg_match('/class="block" style="[^"]*font-size: ([\d.]+)pt/', $html, $match));
 
         return (float) $match[1];
