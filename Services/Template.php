@@ -18,11 +18,11 @@ class Template
         $html = preg_replace('/\*\*(.+?)\*\*/su', '<strong>$1</strong>', $html);
         $html = preg_replace('/(?<![\w])_(.+?)_(?![\w])/su', '<em>$1</em>', $html);
 
-        $html = preg_replace_callback(self::PLACEHOLDER, function ($match) use ($values) {
-            $value = $values[$match[1]] ?? '';
-
-            return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        }, $html);
+        $html = preg_replace_callback(
+            self::PLACEHOLDER,
+            fn($match) => htmlspecialchars(self::value($values, $match[1]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            $html
+        );
 
         return str_replace(["\r\n", "\r", "\n"], '<br>', $html);
     }
@@ -30,10 +30,18 @@ class Template
     /** Texto puro, sem marcação, com os valores aplicados. */
     public static function plain(string $text, array $values): string
     {
-        $text = preg_replace_callback(self::PLACEHOLDER, fn($match) => (string) ($values[$match[1]] ?? ''), $text);
         $text = preg_replace('/\*\*(.+?)\*\*/su', '$1', $text);
+        $text = preg_replace('/(?<![\w])_(.+?)_(?![\w])/su', '$1', $text);
 
-        return preg_replace('/(?<![\w])_(.+?)_(?![\w])/su', '$1', $text);
+        return preg_replace_callback(self::PLACEHOLDER, fn($match) => self::value($values, $match[1]), $text);
+    }
+
+    /** Valor do placeholder em uma linha, sem espaços repetidos. */
+    private static function value(array $values, string $key): string
+    {
+        $value = (string) ($values[$key] ?? '');
+
+        return trim(preg_replace('/\s+/u', ' ', $value) ?? $value);
     }
 
     /** Nome de arquivo seguro para o PDF. */
