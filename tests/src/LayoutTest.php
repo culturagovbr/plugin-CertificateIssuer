@@ -13,6 +13,7 @@ class LayoutTest extends TestCase
         $config = Layout::normalize(null);
 
         $this->assertFalse($config['enabled']);
+        $this->assertNull($config['phase']);
         $this->assertSame([Registration::STATUS_APPROVED], $config['statuses']);
         $this->assertSame('landscape', $config['orientation']);
         $this->assertSame([], $config['blocks']);
@@ -26,6 +27,15 @@ class LayoutTest extends TestCase
         $this->assertTrue($json['enabled']);
         $this->assertSame('portrait', $json['orientation']);
         $this->assertSame($json, $objeto);
+    }
+
+    function testFaseDeEmissaoEUmIdOuNula()
+    {
+        $this->assertSame(12, Layout::normalize(['phase' => '12'])['phase']);
+
+        foreach ([null, '', 'x', 0, -1, [12]] as $value) {
+            $this->assertNull(Layout::normalize(['phase' => $value])['phase']);
+        }
     }
 
     function testDescartaStatusInvalidos()

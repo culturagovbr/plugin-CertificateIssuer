@@ -2,6 +2,8 @@
 
 namespace Tests\CertificateIssuer;
 
+use CertificateIssuer\Services\IssuingPhase;
+use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 
 /** Quem configura o certificado, quem tem e quem pode baixá-lo. */
@@ -130,6 +132,125 @@ class EligibilityTest extends TestCase
         $this->assertFalse($this->plugin()->eligibility()->canDownload($this->middleRegistration->refreshed()));
     }
 
+    function testFaseEscolhidaLiberaSemAPublicacaoFinal()
+    {
+        $this->cenario(fase_intermediaria: true);
+        $this->escolherFase($this->middlePhase);
+        $this->login($this->inscrito);
+        $eligibility = $this->plugin()->eligibility();
+
+        $this->assertFalse($eligibility->canDownload($this->inscricao()));
+
+        $this->publicar($this->middlePhase);
+
+        $this->assertTrue($eligibility->canDownload($this->inscricao()));
+        $this->assertTrue($eligibility->canDownload($this->middleRegistration->refreshed()));
+    }
+
+    function testFaseExtraSeguraOCertificadoDepoisDaPublicacaoFinal()
+    {
+        $this->cenario(fase_intermediaria: true);
+        $this->tornarPrestacao();
+        $this->escolherFase($this->middlePhase);
+        $this->publicar();
+        $this->login($this->inscrito);
+        $eligibility = $this->plugin()->eligibility();
+
+        $this->assertFalse($eligibility->canDownload($this->inscricao()));
+
+        $this->publicar($this->middlePhase);
+
+        $this->assertTrue($eligibility->canDownload($this->inscricao()));
+        $this->assertTrue($eligibility->canDownload($this->finalRegistration->refreshed()));
+    }
+
+    function testFaseExtraNaoMudaOPadrao()
+    {
+        $this->cenario(fase_intermediaria: true);
+        $this->tornarPrestacao();
+        $this->publicar();
+        $this->login($this->inscrito);
+
+        $this->assertTrue($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+
+    function testValeOStatusDaFaseEscolhida()
+    {
+        $this->cenario(fase_intermediaria: true);
+        $this->escolherFase($this->middlePhase);
+        $this->app->disableAccessControl();
+        $this->middleRegistration = $this->middleRegistration->refreshed();
+        $this->middleRegistration->setStatus(Registration::STATUS_NOTAPPROVED);
+        $this->middleRegistration->save(true);
+        $this->app->enableAccessControl();
+        $this->publicar();
+        $this->publicar($this->middlePhase);
+        $this->login($this->inscrito);
+
+        $this->assertFalse($this->plugin()->eligibility()->canDownload($this->inscricao()));
+
+        $this->login($this->gestor);
+        $this->configurar();
+        $this->liberar();
+        $this->login($this->inscrito);
+
+        $this->assertTrue($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+
+    function testPrimeiraFaseValeParaAEmissao()
+    {
+        $this->cenario(criar_final: false);
+        $this->escolherFase($this->opportunity);
+        $this->publicar($this->opportunity);
+        $this->login($this->inscrito);
+
+        $this->assertTrue($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+
+    function testFaseDeOutraOportunidadeNaoLibera()
+    {
+        $this->cenario();
+        $this->publicar();
+        $outra = $this->lastPhase;
+
+        $this->cenario();
+        $this->escolherFase($outra);
+        $this->publicar();
+        $this->login($this->inscrito);
+
+        $this->assertNull(IssuingPhase::find($this->opportunity, $outra->id));
+        $this->assertFalse($this->plugin()->eligibility()->canDownload($this->inscricao()));
+    }
+
+    function testExecucaoLiberaComUmPedidoNoStatus()
+    {
+        $this->cenario();
+        $execucao = $this->faseDeExecucao([Registration::STATUS_NOTAPPROVED, Registration::STATUS_APPROVED, Registration::STATUS_DRAFT]);
+        $this->publicar();
+        $this->login($this->inscrito);
+        $eligibility = $this->plugin()->eligibility();
+
+        $this->assertContains($execucao->id, array_column(IssuingPhase::options($this->opportunity), 'value'));
+        $this->assertFalse($eligibility->canDownload($this->inscricao()));
+
+        $this->publicar($execucao);
+
+        $this->assertTrue($eligibility->canDownload($this->inscricao()));
+    }
+
+    function testExecucaoSemPedidoNoStatusNaoLibera()
+    {
+        foreach ([[], [Registration::STATUS_DRAFT, Registration::STATUS_SENT, Registration::STATUS_NOTAPPROVED]] as $statuses) {
+            $this->cenario();
+            $execucao = $this->faseDeExecucao($statuses);
+            $this->publicar();
+            $this->publicar($execucao);
+            $this->login($this->inscrito);
+
+            $this->assertFalse($this->plugin()->eligibility()->canDownload($this->inscricao()));
+        }
+    }
+
     function testSemStatusConfiguradoNinguemTemCertificado()
     {
         $this->cenario(['statuses' => []]);
@@ -173,5 +294,30 @@ class EligibilityTest extends TestCase
         $this->app->enableAccessControl();
         $this->login($this->gestor);
         $this->assertFalse($eligibility->canConfigure($this->opportunity));
+    }
+
+    /** Fase de execução que vale para a emissão, com um pedido da inscrição em cada status. */
+    private function faseDeExecucao(array $statuses): Opportunity
+    {
+        $this->login($this->gestor);
+        $phase = $this->opportunityBuilder->addExecutionPhase()->save()->getInstance();
+        $this->opportunity = $this->opportunity->refreshed();
+
+        $this->app->disableAccessControl();
+        foreach ($statuses as $status) {
+            $request = new Registration();
+            $request->opportunity = $phase;
+            $request->owner = $this->registration->owner;
+            $request->number = $this->registration->number;
+            $request->previousPhaseRegistrationId = $this->finalRegistration->id;
+            $request->save(true);
+            $request->setStatus($status);
+            $request->save(true);
+        }
+        $this->app->enableAccessControl();
+
+        $this->escolherFase($phase);
+
+        return $phase;
     }
 }

@@ -68,6 +68,7 @@ class DesignTransferTest extends TestCase
 
         $config = $this->config($this->opportunity);
         $this->assertFalse($config['enabled']);
+        $this->assertSame($this->opportunity->id, $config['phase']);
         $this->assertSame([Registration::STATUS_WAITLIST], $config['statuses']);
     }
 
@@ -108,6 +109,7 @@ class DesignTransferTest extends TestCase
         $this->assertSame(['design.json', 'fundo.png', 'imagens/01.png'], $names);
         $this->assertArrayNotHasKey('enabled', $design);
         $this->assertArrayNotHasKey('statuses', $design);
+        $this->assertArrayNotHasKey('phase', $design);
         $this->assertSame('imagens/01.png', $design['blocks'][1]['image']);
         $this->assertArrayNotHasKey('fileId', $design['blocks'][1]);
     }
@@ -413,20 +415,13 @@ class DesignTransferTest extends TestCase
         $this->gestorOrigem = $this->gestor;
 
         $this->cenario(['enabled' => false, 'statuses' => [Registration::STATUS_WAITLIST], 'blocks' => [['text' => 'antigo']]]);
+        $this->escolherFase($this->opportunity, $this->config($this->opportunity));
         $this->arquivosDestino = [
             $this->enviarImagem(Plugin::FILE_GROUP)->id,
             $this->enviarImagem(Plugin::IMAGES_GROUP)->id,
             $this->enviarImagem(Plugin::IMAGES_GROUP)->id,
         ];
         sort($this->arquivosDestino);
-    }
-
-    /** Libera a oportunidade atual, depois de configurada, como no cenario(). */
-    private function liberar(): void
-    {
-        $this->app->disableAccessControl();
-        $this->plugin()->access()->setAllowed($this->opportunity, true);
-        $this->app->enableAccessControl();
     }
 
     private function descrever(File $file, string $description): File

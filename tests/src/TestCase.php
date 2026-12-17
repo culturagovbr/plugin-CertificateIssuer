@@ -212,14 +212,42 @@ abstract class TestCase extends \Tests\Abstract\TestCase
         $this->opportunity->save(true);
     }
 
-    /** Publica o resultado da fase final. */
-    protected function publicar(): void
+    /** Libera a oportunidade atual, depois de configurada, como no cenario(). */
+    protected function liberar(): void
     {
+        $this->app->disableAccessControl();
+        $this->plugin()->access()->setAllowed($this->opportunity, true);
+        $this->app->enableAccessControl();
+    }
+
+    /** Define a fase que vale para a emissão e mantém a oportunidade liberada. */
+    protected function escolherFase(Opportunity $phase, array $config = []): void
+    {
+        $this->configurar(['phase' => $phase->id] + $config);
+        $this->liberar();
+    }
+
+    /** Transforma a fase intermediária em fase de prestação de informações, que vem depois da publicação final. */
+    protected function tornarPrestacao(): void
+    {
+        $this->app->disableAccessControl();
+        $this->middlePhase = $this->middlePhase->refreshed();
+        $this->middlePhase->isReportingPhase = true;
+        $this->middlePhase->name = 'Prestação de informações';
+        $this->middlePhase->save(true);
+        $this->app->enableAccessControl();
+        $this->opportunity = $this->opportunity->refreshed();
+    }
+
+    /** Publica o resultado da fase final, ou da fase informada. */
+    protected function publicar(?Opportunity $phase = null): void
+    {
+        $phase ??= $this->lastPhase;
         $this->app->conn->executeStatement(
             'UPDATE opportunity SET published_registrations = true WHERE id = :id',
-            ['id' => $this->lastPhase->id]
+            ['id' => $phase->id]
         );
-        $this->app->em->refresh($this->lastPhase);
+        $this->app->em->refresh($phase);
     }
 
     /** Envia uma imagem PNG para um grupo de arquivos da oportunidade, como o gestor. */
