@@ -38,7 +38,8 @@ Só o `saasSuperAdmin` muda a liberação, também pela API: a tentativa de outr
 Na edição de uma oportunidade liberada, aba **Certificado**, visível para quem controla a oportunidade:
 
 - **Habilitar certificado**: liga o certificado só nesta oportunidade.
-- **Status que dão direito**: status da inscrição **na última fase** (Selecionada, Suplente, Não selecionada, Inválida, Pendente). Padrão: Selecionada.
+- **Fase que vale para a emissão**: a fase cujo resultado publicado libera o certificado. Padrão: a publicação final do resultado. A lista traz todas as fases, inclusive as de execução e de prestação de informações; os recursos não entram.
+- **Status que dão direito**: status da inscrição **na fase escolhida** (Selecionada, Suplente, Não selecionada, Inválida, Pendente), com os nomes que a fase usa: na prestação de informações, por exemplo, Aprovado e Aprovado com ressalvas. Padrão: Selecionada.
 - **Orientação**: A4 paisagem ou retrato.
 - **Nome do arquivo**: aceita placeholders; padrão `certificado-{inscricao.numero}`.
 - **Arte de fundo**: PNG ou JPG em página inteira, sem os textos variáveis. Envie em A4 a 300 dpi (3508 × 2480 px na paisagem); arte maior que isso é reduzida a 3508 px no maior lado no primeiro PDF, e a cópia é guardada como arquivo filho do original. A cópia reduzida de um PNG sai com canal alfa, o que deixa cada PDF várias vezes mais lento: para arte grande, prefira JPG.
@@ -81,7 +82,7 @@ Campos do formulário, de qualquer fase da oportunidade: `{field_<id>}`. A tela 
 No topo da aba **Certificado**, **Exportar design** baixa um zip para levar o design a outra oportunidade.
 
 - **O zip leva:** a orientação, o nome do arquivo baixado, os blocos, a arte de fundo e as imagens da galeria usadas pelos blocos, nos arquivos originais. Os blocos citam as imagens pelo nome dentro do zip.
-- **O zip não leva:** as regras de emissão (certificado habilitado e status), nem as imagens da galeria que nenhum bloco usa.
+- **O zip não leva:** as regras de emissão (certificado habilitado, fase e status), nem as imagens da galeria que nenhum bloco usa.
 - **Importar design** confere o zip no servidor e mostra, antes de gravar, o que chega e o que será apagado. Ao confirmar, o design, a arte de fundo e toda a galeria da oportunidade são substituídos pelos do zip, e a arte e as imagens antigas são apagadas. **Não há como desfazer.** As regras de emissão da oportunidade não mudam.
 - **Campos do formulário:** `{field_X}` é de cada oportunidade. A confirmação lista os campos que não existem na oportunidade de destino; eles saem em branco no PDF até serem trocados no editor. Os placeholders fixos (`{agente.nomeCompleto}`, `{inscricao.numero}`...) servem em qualquer oportunidade.
 - Com alterações não salvas no editor ou em outros dados da oportunidade, a importação fica desabilitada.
@@ -94,8 +95,10 @@ O zip aceito tem só `design.json`, `fundo.png|jpg` e `imagens/NN.png|jpg`, até
 A inscrição tem certificado quando:
 
 1. a oportunidade está liberada no painel, e o certificado está habilitado nela e tem ao menos um bloco;
-2. o resultado da última fase está publicado;
-3. a inscrição de mesmo número, na última fase, está num dos status configurados.
+2. o resultado da fase que vale para a emissão está publicado;
+3. a inscrição de mesmo número, nessa fase, está num dos status configurados. Na fase de execução, em que a inscrição pode ter vários pedidos, basta um deles.
+
+Se a fase escolhida for excluída, nenhum inscrito baixa até o gestor escolher outra.
 
 Baixam o certificado:
 

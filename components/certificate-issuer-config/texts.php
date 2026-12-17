@@ -20,5 +20,6 @@ return [
     'desabilitado' => i::__('Desligado'),
     'salvar' => i::__('Salvar certificado'),
     'salvando' => i::__('Salvando...'),
+    'faseNaoPublicada' => i::__('O resultado da fase "{fase}" ainda não foi publicado: os inscritos só verão o certificado depois da publicação.'),
     'previaAjuda' => i::__('Gera o PDF com a configuração já salva'),
 ];

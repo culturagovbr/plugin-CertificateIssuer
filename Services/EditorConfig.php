@@ -12,7 +12,7 @@ use MapasCulturais\Theme;
  */
 class EditorConfig
 {
-    /** Campos, status, fontes e valores iniciais da oportunidade principal. */
+    /** Campos, fases, status, fontes e valores iniciais da oportunidade principal. */
     public function build(Opportunity $opportunity, Theme $theme): array
     {
         $opportunity = $opportunity->firstPhase;
@@ -24,6 +24,7 @@ class EditorConfig
             'maxImages' => Layout::MAX_IMAGES,
             'fields' => RegistrationData::availableFields($opportunity),
             'fixedPlaceholders' => RegistrationData::fixedPlaceholders(),
+            'phases' => IssuingPhase::options($opportunity),
             'statuses' => Layout::statusOptions(),
             'fonts' => Layout::fontOptions(),
             'defaults' => Layout::defaults(),
@@ -32,7 +33,6 @@ class EditorConfig
             'exportUrl' => App::i()->createUrl(Plugin::DESIGN_CONTROLLER, 'export', [$opportunity->id]),
             'checkUrl' => App::i()->createUrl(Plugin::DESIGN_CONTROLLER, 'check', [$opportunity->id]),
             'importUrl' => App::i()->createUrl(Plugin::DESIGN_CONTROLLER, 'import', [$opportunity->id]),
-            'lastPhasePublished' => (bool) $opportunity->lastPhase?->publishedRegistrations,
             'fontFiles' => $this->fontUrls($theme),
         ];
     }

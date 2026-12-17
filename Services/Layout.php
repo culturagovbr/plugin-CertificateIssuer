@@ -66,6 +66,7 @@ class Layout
     {
         return [
             'enabled' => false,
+            'phase' => null,
             'statuses' => [Registration::STATUS_APPROVED],
             'orientation' => 'landscape',
             'fileName' => 'certificado-{inscricao.numero}',
@@ -173,11 +174,11 @@ class Layout
         return $files;
     }
 
-    /** Status de inscrição que a tela oferece. */
-    public static function statusOptions(): array
+    /** Status de inscrição que a tela oferece, com os nomes informados ou os do core. */
+    public static function statusOptions(array $labels = []): array
     {
         return array_map(
-            fn(int $status) => ['value' => $status, 'label' => Registration::getStatusNameById($status)],
+            fn(int $status) => ['value' => $status, 'label' => $labels[$status] ?? Registration::getStatusNameById($status)],
             self::STATUSES
         );
     }
@@ -206,6 +207,7 @@ class Layout
 
         return [
             'enabled' => (bool) ($data['enabled'] ?? false),
+            'phase' => self::positiveId($data['phase'] ?? null),
             'statuses' => $statuses,
             'orientation' => $orientation,
             'fileName' => mb_substr($file_name !== '' ? $file_name : $defaults['fileName'], 0, 200),
@@ -228,7 +230,7 @@ class Layout
 
         if ($type === 'image') {
             return $block + [
-                'fileId' => self::fileId($data['fileId'] ?? null),
+                'fileId' => self::positiveId($data['fileId'] ?? null),
                 'opacity' => self::clamp($data['opacity'] ?? null, 0.05, 1, $defaults['opacity']),
                 'keepRatio' => (bool) ($data['keepRatio'] ?? true),
                 'height' => self::clamp($data['height'] ?? null, 1, 100, $defaults['height']),
@@ -248,7 +250,7 @@ class Layout
                 'role' => mb_substr((string) ($data['role'] ?? ''), 0, 1000),
                 'lineColor' => self::color($data['lineColor'] ?? null, $defaults['lineColor']),
                 'lineThickness' => self::clamp($data['lineThickness'] ?? null, 0, 5, $defaults['lineThickness']),
-                'fileId' => self::fileId($data['fileId'] ?? null),
+                'fileId' => self::positiveId($data['fileId'] ?? null),
                 'imageHeight' => self::clamp($data['imageHeight'] ?? null, 3, 60, $defaults['imageHeight']),
             ];
         }
@@ -273,7 +275,7 @@ class Layout
         return is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/', $value) ? strtolower($value) : $default;
     }
 
-    private static function fileId(mixed $value): ?int
+    private static function positiveId(mixed $value): ?int
     {
         return is_numeric($value) && (int) $value > 0 ? (int) $value : null;
     }

@@ -32,10 +32,11 @@ $this->import('
             <a class="button button--primary-outline button--icon" :href="options.previewUrl" target="_blank" rel="noopener" :title="text('previaAjuda')">
                 <mc-icon name="download"></mc-icon> <?= i::__('Prévia em PDF') ?>
             </a>
-            <button type="button" class="button button--primary button--icon" :disabled="saving || !dirty || missingStatus" @click="save()">
+            <button type="button" class="button button--primary button--icon" :disabled="saving || !dirty || missingPhase || missingStatus" @click="save()">
                 <mc-icon name="check"></mc-icon> {{ saving ? text('salvando') : text('salvar') }}
             </button>
-            <small v-if="missingStatus" class="certificate-issuer__header-note certificate-issuer__error" role="status"><?= i::__('Escolha ao menos um status para salvar.') ?></small>
+            <small v-if="missingPhase" class="certificate-issuer__header-note certificate-issuer__error" role="status"><?= i::__('Escolha a fase que vale para a emissão para salvar.') ?></small>
+            <small v-else-if="missingStatus" class="certificate-issuer__header-note certificate-issuer__error" role="status"><?= i::__('Escolha ao menos um status para salvar.') ?></small>
             <small v-else-if="dirty" class="certificate-issuer__header-note" role="status"><?= i::__('A prévia em PDF mostra a última versão salva.') ?></small>
         </div>
     </header>
@@ -61,9 +62,18 @@ $this->import('
         </div>
 
         <div class="certificate-issuer__field">
-            <span class="certificate-issuer__label"><?= i::__('Status da inscrição na última fase que dão direito ao certificado') ?></span>
+            <label class="certificate-issuer__label" for="certificate-issuer-phase"><?= i::__('Fase que vale para a emissão') ?></label>
+            <select id="certificate-issuer-phase" v-model="certificate.phase">
+                <option v-for="phase in options.phases" :key="phase.value" :value="phase.value">{{ phase.label }}</option>
+            </select>
+            <small><?= i::__('O certificado sai depois que o resultado desta fase é publicado.') ?></small>
+            <small v-if="!issuingPhase" class="certificate-issuer__error"><?= i::__('A fase escolhida não existe mais nesta oportunidade. Escolha outra: até lá, nenhum inscrito baixa o certificado.') ?></small>
+        </div>
+
+        <div class="certificate-issuer__field">
+            <span class="certificate-issuer__label"><?= i::__('Status da inscrição nessa fase que dão direito ao certificado') ?></span>
             <div class="certificate-issuer__chips">
-                <button v-for="status in options.statuses"
+                <button v-for="status in statuses"
                     :key="status.value"
                     type="button"
                     class="certificate-issuer__chip"
@@ -77,8 +87,8 @@ $this->import('
             <small v-if="!certificate.statuses.length" class="certificate-issuer__error"><?= i::__('Escolha ao menos um status.') ?></small>
         </div>
 
-        <mc-alert v-if="!options.lastPhasePublished" type="helper">
-            <?= i::__('O resultado da última fase ainda não foi publicado: os inscritos só verão o certificado depois da publicação.') ?>
+        <mc-alert v-if="issuingPhase && !issuingPhase.published" type="helper">
+            {{ text('faseNaoPublicada', { fase: issuingPhase.label }) }}
         </mc-alert>
     </section>
 

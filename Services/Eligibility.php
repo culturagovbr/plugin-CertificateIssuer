@@ -12,7 +12,7 @@ use MapasCulturais\UserInterface;
  * Quem configura o certificado, quem tem e quem pode baixá-lo.
  *
  * A inscrição tem certificado quando a oportunidade está liberada no painel, o habilita, o resultado da
- * última fase está publicado e a inscrição, nessa fase, está num status configurado.
+ * fase de emissão está publicado e a inscrição, nessa fase, está num status configurado.
  */
 class Eligibility
 {
@@ -24,25 +24,6 @@ class Eligibility
     public function config(Opportunity $opportunity): array
     {
         return Layout::normalize($opportunity->firstPhase->getMetadata(Plugin::METADATA));
-    }
-
-    /** A inscrição de mesmo número na última fase, ou null. */
-    public function lastPhaseRegistration(Registration $registration): ?Registration
-    {
-        $last_phase = $registration->opportunity->firstPhase->lastPhase;
-
-        if (!$last_phase) {
-            return null;
-        }
-
-        if ($registration->opportunity->id === $last_phase->id) {
-            return $registration;
-        }
-
-        return App::i()->repo('Registration')->findOneBy([
-            'opportunity' => $last_phase,
-            'number' => $registration->number,
-        ]);
     }
 
     /** O usuário atual configura o certificado da oportunidade e vê a prévia. */
@@ -58,13 +39,22 @@ class Eligibility
             return false;
         }
 
-        $final = $this->lastPhaseRegistration($registration);
+        $config = $this->config($registration->opportunity);
+        $phase = IssuingPhase::find($registration->opportunity, $config['phase']);
 
-        if (!$final || !$final->opportunity->publishedRegistrations) {
-            return false;
-        }
+        return $phase?->publishedRegistrations
+            && $config['statuses']
+            && $this->hasStatus($registration, $phase, $config['statuses']);
+    }
 
-        return in_array((int) $final->status, $this->config($registration->opportunity)['statuses'], true);
+    /** A inscrição de mesmo número, ou ao menos um dos pedidos da fase de execução, está num dos status. */
+    private function hasStatus(Registration $registration, Opportunity $phase, array $statuses): bool
+    {
+        return (bool) App::i()->repo('Registration')->findOneBy([
+            'opportunity' => $phase,
+            'number' => $registration->number,
+            'status' => $statuses,
+        ]);
     }
 
     /** O gestor da oportunidade, que confere o certificado de qualquer inscrição. */

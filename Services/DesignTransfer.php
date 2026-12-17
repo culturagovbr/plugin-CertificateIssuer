@@ -243,6 +243,7 @@ class DesignTransfer
 
         $opportunity->{Plugin::METADATA} = Layout::normalize([
             'enabled' => $current['enabled'],
+            'phase' => $current['phase'],
             'statuses' => $current['statuses'],
             'orientation' => $design['orientation'],
             'fileName' => $design['fileName'],

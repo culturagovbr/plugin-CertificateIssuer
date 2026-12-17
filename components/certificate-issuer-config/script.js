@@ -69,6 +69,21 @@ app.component('certificate-issuer-config', {
             return this.certificate.enabled && !this.certificate.statuses.length;
         },
 
+        // Fase escolhida para a emissão; indefinida quando ela saiu da oportunidade.
+        issuingPhase() {
+            return this.options.phases.find(phase => phase.value === this.certificate.phase);
+        },
+
+        // Status com os nomes da fase escolhida.
+        statuses() {
+            return (this.issuingPhase || this.options).statuses;
+        },
+
+        // Emissão ligada com uma fase que não é da oportunidade.
+        missingPhase() {
+            return this.certificate.enabled && !this.issuingPhase;
+        },
+
         page() {
             return this.certificate.orientation === 'portrait' ? { width: 210, height: 297 } : { width: 297, height: 210 };
         },
