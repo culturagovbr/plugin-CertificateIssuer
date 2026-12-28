@@ -1,0 +1,17 @@
+services:
+  mapas:
+    # Caminhos relativos a tests/ do repositório principal; ver README.md.
+    volumes:
+      - ../src/plugins/CertificateIssuer:/var/www/src/plugins/CertificateIssuer
+
+      # "zz-" ordena depois de config.d no glob: ativa o plugin sem editar o core.
+      - ../src/plugins/CertificateIssuer/tests/config.d:/var/www/config/zz-certificate-issuer.d
+
+      # O autoload Tests\ resolve Tests\CertificateIssuer\* a partir daqui.
+      - ../src/plugins/CertificateIssuer/tests/src:/var/www/tests/CertificateIssuer
+
+  # A imagem do core não traz postgis_tiger_geocoder, que o dump exige; ver db/Dockerfile.
+  db:
+    image: !reset null
+    build:
+      context: ../src/plugins/CertificateIssuer/tests/db
